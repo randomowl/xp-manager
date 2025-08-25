@@ -12,7 +12,7 @@ setup(
     long_description_content_type='text/markdown',
     entry_points={
         'console_scripts': [
-            'xp = xp_manager.experiment_manager:app',
+            'xp = xp_manager.main:app',
         ],
     },
 )

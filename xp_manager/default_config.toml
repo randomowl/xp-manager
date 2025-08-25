@@ -5,17 +5,10 @@
 #----- Global settings -----
 # These apply across all projects unless overridden.
 
-# use_icons = true
-# current_project = "project1"  # Name of the current project
+use_icons = true
 
-#----- Projects -----
-# Project-specific configurations
-# Define each project with its own section header.
-# The section name is the project name.
-# Example:
-#
-# [project1]
-# project_base_dir = "/path/to/project"
-# logs_dir_name = "logs"
-# exp_dir_name = "exp"
-# temp_dir_name = "temp"
+#----- Directory Names -----
+# These are the names of the directories that will be created in your project root.
+logs_dir_name = "logs"
+exp_dir_name = "exp"
+tmp_dir_name = "tmp"

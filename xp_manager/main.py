@@ -48,7 +48,8 @@ def complete_experiments(ctx: typer.Context, incomplete: str):
         if exp.startswith(incomplete) and exp not in experiments:
             yield exp                  
 
-def complete_projects(ctx: typer.Context, incomplete: str):    
+
+def complete_projects(ctx: typer.Context, incomplete: str):
     print(incomplete)
     for proj in list_all_projects:
         if proj.startswith(incomplete):
@@ -332,33 +333,6 @@ def ignore_checkpoints(dir, contents):
     """
     return ['checkpoints'] if 'checkpoints' in contents else []
 
-@app.command(name="proj")
-def project_command(
-        project: Annotated[str, typer.Argument(help='Project name', autocompletion=complete_projects)] = None
-):
-    """ List/Change project
-    """
-    # print all projects if no argument is given
-    if project is None:
-        print("[blue]Projects:[/blue]")
-        # [print(f"   {proj}") for proj in list_all_projects]
-        [print(f"  {proj} (current)") if proj == current_proj else print(f"  [magenta]{proj}[/magenta]")
-         for proj in list_all_projects  ]
-
-        return
-
-    
-    # if a project name is given, change current project to it
-    if project not in list_all_projects:
-        shell_error(f"Project [magenta]{project}[/magenta] cannot be found in the config file.")
-
-    # change current project
-    # save to config file
-    with open(CURRENT_PROJ_DIR, 'w') as f:
-        f.write(f'current_project = "{project}"\n')
-
-
-        
 # ------------------------- Non-interactive utilities -------------------------
 
 def load_yaml_file(path):
@@ -656,7 +630,7 @@ def read_numbers_input(n):
                     shell_error("Choose integers from 0 to {}.".format(n))
             return numbers
    except ValueError as e:
-        shell_error("Invalid input. {}".format(e))
+        shell_error("Invalid input. {}.".format(e))
 
 
 # Function to find the base directory of the git repository in the current directory tree
@@ -667,64 +641,17 @@ def find_git_base_path():
             shell_error("(find_git_base_path): git is not installed.")
         
         # Attempt to find the base of the git repository
-        git_base = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], stderr=subprocess.DEVNULL, text=True).strip()
+        git_base = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], stderr=subprocess.PIPE, text=True).strip()
 
         if git_base:
             return git_base
         else:
             shell_error("(find_git_base_path): Could not determine a git base folder. Possible causes: not currently at a git folder; git is not installed; etc. Set --logs-dir to avoid this error.")            
-    except subprocess.CalledProcessError:
-        shell_error("(find_git_base_path): an unexpected error occurred.")
-
-# def parse_directories():
-#     """ Calculate directories for logs and tmp plots
-#     """
-#     global LOGS_DIR, PLOTS_DIR, RESULTS_DIR
-    
-#     # Check if the shell variable exists
-#     if 'XP_LOGS_DIR' in os.environ:
-#         # Import XP_LOGS_DIR 
-#         LOGS_DIR = os.path.expanduser(os.environ['XP_LOGS_DIR'])
-#     # If logs_dir and XP_LOGS_DIR are not set, try to calculate it using git project base folder.
-#     else:    
-#         # try to get git base dir 
-#         GIT_BASE_PATH = find_git_base_path()
-
-#         LOGS_DIR = os.path.join(GIT_BASE_PATH, "logs")
-
-#     # Check if directory exists, and prompt for creation
-#     if not os.path.isdir(LOGS_DIR):
-#         if y_or_n(f"Logs dir {LOGS_DIR} not found. Create it?"):
-#             os.makedirs(LOGS_DIR)
-#         else:
-#             shell_error("Operation cancelled.")
-
-#     # Check if the shell variable exists
-#     if 'XP_EXP_DIR' in os.environ:
-#         # Import XP_EXP_DIR 
-#         EXP_DIR = os.path.expanduser(os.environ['XP_EXP_DIR'])
-#     # If plots_dir and XP_EXP_DIR are not set, try to calculate it using git project base folder.
-#     else:    
-#         # try to get git base dir
-#         GIT_BASE_PATH = find_git_base_path()
-#         EXP_DIR = os.path.join(GIT_BASE_PATH, "exp")
-    
-#     PLOTS_DIR = os.path.join(EXP_DIR, "tmp")
-#     RESULTS_DIR = os.path.join(EXP_DIR, "results")
-
-#     # Check if directory exists, and prompt for creation
-#     if not os.path.isdir(PLOTS_DIR):
-#         if y_or_n(f"Plots dir {PLOTS_DIR} not found. Create it?"):
-#             os.makedirs(PLOTS_DIR)
-#         else:
-#             shell_error("Operation cancelled.")
-
-#     if not os.path.isdir(RESULTS_DIR):
-#         if y_or_n(f"Results dir {RESULTS_DIR} not found. Create it?"):
-#             os.makedirs(RESULTS_DIR)
-#         else:
-#             shell_error("Operation cancelled.")
-        
+    except subprocess.CalledProcessError as e:
+        if "not a git repository" in e.stderr:
+            shell_error("Not a git repository. Please run `xp` from within a git repository.")
+        else:
+            shell_error("(find_git_base_path): an unexpected error occurred.")
 
 def y_or_n(prompt):
     """ Simple y or n question predicate. only return True if y or yes is input.
@@ -742,26 +669,11 @@ def y_or_n(prompt):
 
 # # ---------------------- Functions for Loading config file -----------------------------
 
-def reset_current_proj(config):
-    """ Wizard to help set the current project
-    """
-    print(f"[green]Current project is not set correctly;")
-    global list_all_projects; list_all_projects = [k for k, v in config.items() if isinstance(v, dict)]
-    if not list_all_projects:
-        shell_error(f"No projects configured in the config file [green]{CONFIG_DIR}[/green]. Configure projects as sections, for example: [magenta]\\[my_project][/magenta]")
-    
-    print("Configured projects are:")
-    [print(f"  {p}") for p in list_all_projects]
-    current_proj = input("\nPlease enter a project name: ")
-    project_command(current_proj)
-    return current_proj
-
 # Load configuration from the config file
 def load_config():
     # Default values
     CONFIG_DIR_BASE = os.path.expanduser("~/.config/xp_manager")
     global CONFIG_DIR; CONFIG_DIR = os.path.join(CONFIG_DIR_BASE, "config.toml")
-    global CURRENT_PROJ_DIR; CURRENT_PROJ_DIR = os.path.join(CONFIG_DIR_BASE, "current_project.toml")
     DEFAULT_USE_ICONS_P = True
 
     # create config if not existing
@@ -775,31 +687,14 @@ def load_config():
         print(f"[green]DONE! \nEdit your config to get started, then try the command again. [/green]")
         sys.exit(2)
 
-    if not os.path.exists(CURRENT_PROJ_DIR):
-        with open(CURRENT_PROJ_DIR, 'w') as file:
-            pass  # Creates the file if it doesn't exist
-        
     # load config
     with open(CONFIG_DIR, "rb") as f:
         config = tomllib.load(f)
 
-    # load current project file
-    with open(CURRENT_PROJ_DIR, "rb") as f:
-        current_proj = tomllib.load(f)
-
-    if not current_proj:  # if current proj file is empty
-        current_proj = reset_current_proj(config)
-
-    if isinstance(current_proj, dict):
-        current_proj = current_proj['current_project'] 
-
-    if current_proj not in config: # if current_proj is not a configured project name
-        current_proj = reset_current_proj(config)
-        
     # Global configs
     global USE_ICONS_P; USE_ICONS_P = config.get("use_icons", DEFAULT_USE_ICONS_P)
 
-    return config, current_proj
+    return config
 
 def prompt_dir_creation_if_not_exist(message: str, path: str) -> None:
     """
@@ -836,29 +731,22 @@ def prompt_dir_creation_if_not_exist(message: str, path: str) -> None:
 # # ---------------------- Main -----------------------------
 
 # Load config
-config, current_proj = load_config()
+config = load_config()
 
-# Load variables for the current project
-project_config = config.get(current_proj)
-
-# check project base directory
-if 'project_base_dir' not in project_config:
-    shell_error(f"Project directory [green]project_base_dir[/green] not found in the project [magenta]{current_proj}[/magenta] configuration")
-
-# make sure path is full
-project_config["project_base_dir"] = os.path.expanduser(project_config["project_base_dir"])
+# Get git base path
+project_base_dir = find_git_base_path()
 
 # make sure project base dir exists
-prompt_dir_creation_if_not_exist("Project base dir", project_config["project_base_dir"])
+prompt_dir_creation_if_not_exist("Project base dir", project_base_dir)
 
 # load various dir names
-project_config.setdefault('logs_dir_name', 'logs')
-project_config.setdefault('exp_dir_name', 'exp')
-project_config.setdefault('tmp_dir_name', 'tmp')
+config.setdefault('logs_dir_name', 'logs')
+config.setdefault('exp_dir_name', 'exp')
+config.setdefault('tmp_dir_name', 'tmp')
 
-LOGS_DIR = os.path.join(project_config["project_base_dir"], project_config["logs_dir_name"])
-EXP_DIR = os.path.join(project_config["project_base_dir"], project_config["exp_dir_name"])
-TMP_DIR = os.path.join(EXP_DIR, project_config["tmp_dir_name"])
+LOGS_DIR = os.path.join(project_base_dir, config["logs_dir_name"])
+EXP_DIR = os.path.join(project_base_dir, config["exp_dir_name"])
+TMP_DIR = os.path.join(EXP_DIR, config["tmp_dir_name"])
 RESULTS_DIR = os.path.join(EXP_DIR, "results/promoted_logs")
 
 # make sure project base dir exists
@@ -877,8 +765,6 @@ prompt_dir_creation_if_not_exist("Tmp dir", TMP_DIR)
 list_all_experiments = sorted([exp for exp in os.listdir(LOGS_DIR)
            if os.path.isdir(os.path.join(LOGS_DIR, exp))])
 
-# list the name of all dicts in config
-list_all_projects = [k for k, v in config.items() if isinstance(v, dict)]
-
 if __name__ == "__main__":
-    app()                  
+    app()
+                  
