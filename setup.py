@@ -1,0 +1,18 @@
+from setuptools import setup, find_packages
+
+setup(
+    name='xp_manager',
+    version='0.1',
+    packages=find_packages(),
+    install_requires=[
+        "typer"
+    ],
+    description='XP Experiment Manager',
+    long_description=open('README.md').read(),
+    long_description_content_type='text/markdown',
+    entry_points={
+        'console_scripts': [
+            'xp = xp_manager.experiment_manager:app',
+        ],
+    },
+)
