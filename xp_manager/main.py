@@ -21,6 +21,11 @@ from rich import print
 from rich.panel import Panel
 import tomllib
 import re
+from textual.app import App, ComposeResult
+from textual.widgets import Header, Footer, Static
+from textual.containers import Container
+import io
+from contextlib import redirect_stdout
 
 # ------------------------- Define Typer App -------------------------
 
@@ -48,12 +53,6 @@ def complete_experiments(ctx: typer.Context, incomplete: str):
         if exp.startswith(incomplete) and exp not in experiments:
             yield exp                  
 
-
-def complete_projects(ctx: typer.Context, incomplete: str):
-    print(incomplete)
-    for proj in list_all_projects:
-        if proj.startswith(incomplete):
-            yield proj               
 
             
 # ------------------------- Commands -------------------------
@@ -332,6 +331,42 @@ def ignore_checkpoints(dir, contents):
     """ Helper function that skips copying checkpoints folders. Used by shutil.copytree(), in promote_paths().
     """
     return ['checkpoints'] if 'checkpoints' in contents else []
+
+@app.command(name="manager")
+def manager_command():
+    """ Launch the TUI manager."""
+    tui_main()
+
+# ------------------------- TUI -------------------------------
+class TUIApp(App):
+    CSS_PATH = "main.tcss"
+    def compose(self) -> ComposeResult:
+        """Create child widgets for the app."""
+        yield Header()
+        with Container(id="app-grid"):
+            with Container(id="experiments-container"):
+                yield Static("Experiments", id="experiments-list")
+            with Container(id="details-container"):
+                yield Static("Details", id="details-view")
+        yield Footer()
+
+    def on_mount(self) -> None:
+        """Called when the app is mounted."""
+        # Capture the output of the ls command
+        f = io.StringIO()
+        with redirect_stdout(f):
+            list_command(collapse=False, verbose=False, promoted=False, experiments=None)
+        output = f.getvalue()
+        
+        # Update the Static widget with the captured output
+        self.query_one("#experiments-list").update(output)
+
+def tui_main():
+    """
+    The entry point of the TUI application.
+    """
+    app = TUIApp()
+    app.run()
 
 # ------------------------- Non-interactive utilities -------------------------
 
@@ -767,4 +802,3 @@ list_all_experiments = sorted([exp for exp in os.listdir(LOGS_DIR)
 
 if __name__ == "__main__":
     app()
-                  

@@ -5,7 +5,8 @@ setup(
     version='0.1',
     packages=find_packages(),
     install_requires=[
-        "typer"
+        "typer",
+        "textual"
     ],
     description='XP Experiment Manager',
     long_description=open('README.md').read(),
@@ -13,6 +14,7 @@ setup(
     entry_points={
         'console_scripts': [
             'xp = xp_manager.main:app',
+            'xpm = xp_manager.main:tui_main',
         ],
     },
 )
