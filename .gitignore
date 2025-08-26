@@ -1,5 +1,7 @@
 textual-template-gemini/
 lazypub/
+logs/
+exp/
 
 # Byte-compiled / cache
 __pycache__/
