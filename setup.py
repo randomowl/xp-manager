@@ -13,7 +13,7 @@ setup(
     long_description_content_type='text/markdown',
     entry_points={
         'console_scripts': [
-            'xp = xp_manager.main:app',
+            'xp = xp_manager.main:run_cli',
             'xpm = xp_manager.main:tui_main',
         ],
     },

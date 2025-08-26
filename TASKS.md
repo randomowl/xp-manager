@@ -26,21 +26,21 @@ This task involves breaking down the monolithic `xp_manager/main.py` file into s
     - Refactor `main.py` to primarily serve as the entry point, importing and orchestrating the new modules.
     - It should be significantly smaller and cleaner after the refactoring.
 
-## [ ] 2. Implement Centralized State and Configuration Management
+## [x] 2. Implement Centralized State and Configuration Management
 This task focuses on replacing scattered global variables with a centralized configuration or context object, improving predictability and testability.
 
-  - [ ] 2.1. **Define a `Config` or `Context` class**:
+  - [x] 2.1. **Define a `Config` or `Context` class**:
     - Create a class (e.g., `AppConfig` or `AppContext`) in `xp_manager/config.py` to encapsulate all application-wide settings, paths, and potentially cached data (like `list_all_experiments`).
     - Attributes should include `logs_dir`, `exp_dir`, `tmp_dir`, `results_dir`, `use_icons`, etc.
 
-  - [ ] 2.2. **Initialize the `Config` object at application startup**:
+  - [x] 2.2. **Initialize the `Config` object at application startup**:
     - In the main entry point (likely `xp_manager/main.py` or `xp_manager/cli.py`), create a single instance of the `Config` class after loading the TOML configuration.
 
-  - [ ] 2.3. **Refactor functions to accept the `Config` object**:
+  - [x] 2.3. **Refactor functions to accept the `Config` object**:
     - Modify all functions that currently rely on global variables (`LOGS_DIR`, `USE_ICONS_P`, `list_all_experiments`, etc.) to accept the `Config` object as an explicit argument.
     - Access configuration values and paths through this object (e.g., `config.logs_dir` instead of `LOGS_DIR`).
 
-  - [ ] 2.4. **Remove global variable declarations**:
+  - [x] 2.4. **Remove global variable declarations**:
     - Eliminate all `global` statements and direct global variable assignments from the codebase once they are replaced by the `Config` object.
 
 ## [ ] 3. Refactor Error Handling to Use Custom Exceptions

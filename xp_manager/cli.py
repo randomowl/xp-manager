@@ -32,262 +32,263 @@ from .core.utils import (
     y_or_n,
     parse_experiments_runs
 )
-from .config import (
-    CONFIG_DIR, USE_ICONS_P, LOGS_DIR, EXP_DIR, TMP_DIR, RESULTS_DIR, list_all_experiments
-)
+from .config import AppConfig
 
+def app(config: AppConfig):
+    typer_app = typer.Typer(no_args_is_help=True, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
 
-app = typer.Typer(no_args_is_help=True, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
+    @typer_app.callback()
+    def main(ctx: typer.Context):
+        """
+        This is called in the app() as a main logic.
+        """
+        ctx.help_option_names = ['--help', '-h']
+        ctx.obj = config
 
-@app.callback()
-def main(ctx: typer.Context):
-    """
-    This is called in the app() as a main logic.
-    """
-    ctx.help_option_names = ['--help', '-h']
+    def complete_experiments(ctx: typer.Context, incomplete: str):
+        experiments = ctx.params.get("experiments") or []
+        print(incomplete)
+        for exp in config.list_all_experiments:
+            if exp.startswith(incomplete) and exp not in experiments:
+                yield exp                  
 
+    @typer_app.command(name="ls")
+    def list_command(
+            ctx: typer.Context,
+            collapse: Annotated[bool, typer.Option("--collapse", "-c", help="Collapses list, showing only experiments")] = False,
+            verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Shows hyperparameters for each run")] = False,
+            promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False,
+            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
+    ):
+        """
+        List experiments/runs
 
-def complete_experiments(ctx: typer.Context, incomplete: str):
-    experiments = ctx.params.get("experiments") or []
-    print(incomplete)
-    for exp in list_all_experiments:
-        if exp.startswith(incomplete) and exp not in experiments:
-            yield exp                  
+        [options]
+        --collapse: Collapses list, showing only experiments
+        --show-param: shows parameters of the experiment
+        --promoted: shows promoted experiments instead of common (unpromoted) ones
 
+        [arguments]
+        experiments: list of experiment names to list; if not given, list all experiments.
+
+        """
+        config = ctx.obj
+        if promoted: #show promoted experiments
+            config.list_all_experiments = sorted([exp for exp in os.listdir(config.results_dir)])
+            config.logs_dir = config.results_dir
+
+        # check if the given experiments exist as experiments in the database
+        if not experiments:
+            # list all experiments
+            experiments = config.list_all_experiments
             
-@app.command(name="ls")
-def list_command(
-        collapse: Annotated[bool, typer.Option("--collapse", "-c", help="Collapses list, showing only experiments")] = False,
-        verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Shows hyperparameters for each run")] = False,
-        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False,
-        experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
-):
-    """
-    List experiments/runs
+        experiments = parse_experiments_runs(config, experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
 
-    [options]
-    --collapse: Collapses list, showing only experiments
-    --show-param: shows parameters of the experiment
-    --promoted: shows promoted experiments instead of common (unpromoted) ones
+        print_exp_tree(config, experiments, collapse=collapse, verbose=verbose)
 
-    [arguments]
-    experiments: list of experiment names to list; if not given, list all experiments.
+    @typer_app.command(name="del")
+    def del_command(
+            ctx: typer.Context,
+            force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
+            perm_remove: bool = typer.Option(False, "--perm-remove", "-R", help="Permanently removing rather than trashing"),
+            only_checkpoints: bool = typer.Option(False, "--only-checkpoints", "-C", help="Deletes only checkpoints, leaving experiment"),
+            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
+    ):
+        """
+        Trash experiments/runs
 
-    """
-    global list_all_experiments, LOGS_DIR
-    if promoted: #show promoted experiments
-        list_all_experiments = sorted([exp for exp in os.listdir(RESULTS_DIR)])
-        LOGS_DIR = RESULTS_DIR
 
-    # check if the given experiments exist as experiments in the database
-    if not experiments:
-        # list all experiments
-        experiments = list_all_experiments
+        [Args]
+        experiments: list of experiment/runs  to delete.
+
+        specific runs can be deleted without deleting the experiment by using the / notation.
+        for example:
+
+        The following keeps experiment1 but deletes only run version_0.
+        xp del experiment1/version_0
+
+        The following keeps experiment1 but deletes only run version_0 and version_1.
+        comma is used to separate the run names in case there are multiple runs.
+        xp del experiment1/version_0,version_1
         
-    experiments = parse_experiments_runs(experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
-
-    print_exp_tree(experiments, collapse=collapse, verbose=verbose)
-
-
-@app.command(name="del")
-def del_command(
-        force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
-        perm_remove: bool = typer.Option(False, "--perm-remove", "-R", help="Permanently removing rather than trashing"),
-        only_checkpoints: bool = typer.Option(False, "--only-checkpoints", "-C", help="Deletes only checkpoints, leaving experiment"),
-        experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
-):
-    """
-    Trash experiments/runs
-
-
-    [Args]
-    experiments: list of experiment/runs  to delete.
-
-    specific runs can be deleted without deleting the experiment by using the / notation.
-    for example:
-
-    The following keeps experiment1 but deletes only run version_0.
-    xp del experiment1/version_0
-
-    The following keeps experiment1 but deletes only run version_0 and version_1.
-    comma is used to separate the run names in case there are multiple runs.
-    xp del experiment1/version_0,version_1
-    
-    """
-
-    experiments = experiments
-    if "all" in experiments:
-        # list all experiments
-        experiments = sorted([exp for exp in os.listdir(LOGS_DIR) if os.path.isdir(os.path.join(LOGS_DIR, exp))])
+        """
+        config = ctx.obj
+        experiments = experiments
+        if "all" in experiments:
+            # list all experiments
+            experiments = sorted([exp for exp in os.listdir(config.logs_dir) if os.path.isdir(os.path.join(config.logs_dir, exp))])
+            
         
-    
-    del_tree, del_paths = parse_experiments_runs(experiments, only_ckpt=only_checkpoints)
+        del_tree, del_paths = parse_experiments_runs(config, experiments, only_ckpt=only_checkpoints)
 
-    # check if each path exists        
-    nonexisting_paths = [p for p in del_paths if not os.path.isdir(p)]
-    
-    if nonexisting_paths:
-        shell_error(f"Some experiments/runs could not be found: {nonexisting_paths}")
-    
-    # show what will be deleted and ask to continue, unless --force is called
-    if force:
-         trash_paths(del_paths, permdel_p=perm_remove)
-    else:
-        if only_checkpoints:
-            print('[red]CHECKPOINTS of the following experiments/runs will be deleted:[/red]')
-        else:
-            print('[red]The following experiments/runs will be deleted:[/red]')
-        print_exp_tree(del_tree)
-        if y_or_n("Proceed?"):
+        # check if each path exists        
+        nonexisting_paths = [p for p in del_paths if not os.path.isdir(p)]
+        
+        if nonexisting_paths:
+            config.shell_error(f"Some experiments/runs could not be found: {nonexisting_paths}")
+        
+        # show what will be deleted and ask to continue, unless --force is called
+        if force:
              trash_paths(del_paths, permdel_p=perm_remove)
         else:
-            shell_error("Operation cancelled.")
+            if only_checkpoints:
+                print('[red]CHECKPOINTS of the following experiments/runs will be deleted:[/red]')
+            else:
+                print('[red]The following experiments/runs will be deleted:[/red]')
+            print_exp_tree(config, del_tree)
+            if y_or_n("Proceed?"):
+                 trash_paths(del_paths, permdel_p=perm_remove)
+            else:
+                config.shell_error("Operation cancelled.")
 
+    @typer_app.command(name="clear")
+    def clear_command(ctx: typer.Context):
+        """ Deletes plots from the temporary plots directory
+        """
+        config = ctx.obj
+        # Get a list of all PDF files in the directory
+        pdf_files = [file for file in os.listdir(config.tmp_dir) if file.endswith('.pdf')]
 
-@app.command(name="clear")
-def clear_command():
-    """ Deletes plots from the temporary plots directory
-    """
-    # Get a list of all PDF files in the directory
-    pdf_files = [file for file in os.listdir(TMP_DIR) if file.endswith('.pdf')]
+         # Check if there are any PDF files
+        if not pdf_files:
+            config.shell_error(f"No PDF files found in the directory {config.tmp_dir}.")
 
-     # Check if there are any PDF files
-    if not pdf_files:
-        shell_error(f"No PDF files found in the directory {TMP_DIR}.")
+        print(f"PDF files to be deleted:")
+        for file in pdf_files:
+            print(f"  {file}")
 
-    print(f"PDF files to be deleted:")
-    for file in pdf_files:
-        print(f"  {file}")
+        # Confirm
+        if not y_or_n(f"Proceed?"):
+            config.shell_error("Operation cancelled.")
 
-    # Confirm
-    if not y_or_n(f"Proceed?"):
-        shell_error("Operation cancelled.")
+        # Delete all PDF files
+        for file in pdf_files:
+            os.remove(os.path.join(config.tmp_dir, file))
 
-    # Delete all PDF files
-    for file in pdf_files:
-        os.remove(os.path.join(TMP_DIR, file))
+    @typer_app.command(name="promote")
+    def promote_command(
+            ctx: typer.Context,
+            force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
+            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
+    ):
+        """
+        Copy experiments/runs to the results folder
 
-@app.command(name="promote")
-def promote_command(
-        force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
-        experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
-):
-    """
-    Copy experiments/runs to the results folder
+       [Args]
+        experiments: list of experiment/runs  to delete.
+        """
+        config = ctx.obj
+        tree, paths = parse_experiments_runs(config, experiments)
 
-   [Args]
-    experiments: list of experiment/runs  to delete.
-    """
-    
-    tree, paths = parse_experiments_runs(experiments)
-
-    # check if each path exists        
-    nonexisting_paths = [p for p in paths if not os.path.isdir(p)]
-    
-    if nonexisting_paths:
-        shell_error(f"Some experiments/runs could not be found: {nonexisting_paths}")
-    
-    # show what will be promoted and ask to continue, unless --force is called
-    if force:
-         promote_paths(paths)
-    else:
-        print(f'[red]The following experiments/runs will be promoted to {RESULTS_DIR}:[/red]')
-        print_exp_tree(tree)
-        if y_or_n("Proceed?"):
-             promote_paths(paths)
+        # check if each path exists        
+        nonexisting_paths = [p for p in paths if not os.path.isdir(p)]
+        
+        if nonexisting_paths:
+            config.shell_error(f"Some experiments/runs could not be found: {nonexisting_paths}")
+        
+        # show what will be promoted and ask to continue, unless --force is called
+        if force:
+             promote_paths(config, paths)
         else:
-            shell_error("Operation cancelled.")
+            print(f'[red]The following experiments/runs will be promoted to {config.results_dir}:[/red]')
+            print_exp_tree(config, tree)
+            if y_or_n("Proceed?"):
+                 promote_paths(config, paths)
+            else:
+                config.shell_error("Operation cancelled.")
 
-def print_exp_tree(tree, collapse=False, verbose=False):
-    """ Print tree of experiments and runs
+    def print_exp_tree(config, tree, collapse=False, verbose=False):
+        """ Print tree of experiments and runs
 
-    [Args]
-    tree (dict): {'name': str, 'runs': list of strings}
-    verbose (bool): show run parameters
-    
-    """
-    dict_tree = {}
-    for exp in tree:
-        exp_name = f"[blue]{exp['name']}[/blue]"
-        if not collapse:
-            run_dict_tree = {}
-            for run in exp['runs']:
-                run_path = os.path.join(LOGS_DIR, exp['name'], run)
-                meta_file_path = os.path.join(run_path, 'meta.yaml')
-                metrics_file_path = os.path.join(run_path, 'metrics.csv')
-                ckpt_file_path = os.path.join(run_path, 'checkpoints')
-                if os.path.exists(meta_file_path) and os.path.exists(metrics_file_path):
-                    info = process_meta_data(meta_file_path, metrics_file_path)
-                    details = parse_details(info['status'],
-                                            info['duration'],
-                                            ckpt_file_path,
-                                            info['created'])
-                    run_print = run + details
-                else:
-                    run_print = run
+        [Args]
+        tree (dict): {'name': str, 'runs': list of strings}
+        verbose (bool): show run parameters
+        
+        """
+        dict_tree = {}
+        for exp in tree:
+            exp_name = f"[blue]{exp['name']}[/blue]"
+            if not collapse:
+                run_dict_tree = {}
+                for run in exp['runs']:
+                    run_path = os.path.join(config.logs_dir, exp['name'], run)
+                    meta_file_path = os.path.join(run_path, 'meta.yaml')
+                    metrics_file_path = os.path.join(run_path, 'metrics.csv')
+                    ckpt_file_path = os.path.join(run_path, 'checkpoints')
+                    if os.path.exists(meta_file_path) and os.path.exists(metrics_file_path):
+                        info = process_meta_data(meta_file_path, metrics_file_path)
+                        details = parse_details(config, info['status'],
+                                                info['duration'],
+                                                ckpt_file_path,
+                                                info['created'])
+                        run_print = run + details
+                    else:
+                        run_print = run
 
-                last_indent = run == exp['runs'][-1]
-                hparams_str = get_hyper_params(run_path, last_indent=last_indent)
-                if verbose and hparams_str:
-                    run_dict_tree[run_print] = hparams_str
-                else:
-                    run_dict_tree[run_print] = {}
+                    last_indent = run == exp['runs'][-1]
+                    hparams_str = get_hyper_params(run_path, last_indent=last_indent)
+                    if verbose and hparams_str:
+                        run_dict_tree[run_print] = hparams_str
+                    else:
+                        run_dict_tree[run_print] = {}
 
-            dict_tree[exp_name] = run_dict_tree
+                dict_tree[exp_name] = run_dict_tree
+            else:
+                dict_tree[exp_name] = {}
+
+        print_tree(dict_tree)
+
+    def promote_paths(config, paths):
+        """ Promotes experiment runs
+
+        [Args]
+        paths (list): list of paths (str)
+
+        """
+        for source in paths:
+            x = os.path.relpath(source, config.logs_dir)
+            destination = os.path.join(config.results_dir, x)    
+            shutil.copytree(source, destination, ignore=ignore_checkpoints)
+
+    def ignore_checkpoints(dir, contents):
+        """ Helper function that skips copying checkpoints folders. Used by shutil.copytree(), in promote_paths().
+        """
+        return ['checkpoints'] if 'checkpoints' in contents else []
+
+    def get_hyper_params(run_path,last_indent=False):
+        """ Obtain hyper parameters for a run
+
+        [Args]
+        run_path (str): path for a run
+
+        [Returns]
+         output (str): hyperparameters. However returns None if hparams.yaml doesnt exist.
+        
+        """
+        hparam_file_path = os.path.join(run_path, 'hparams.yaml')
+        if os.path.exists(hparam_file_path):
+            output = []
+            info = load_yaml_file(hparam_file_path)
+            if not last_indent:
+                indent_space = '│' + ' ' * 7
+            else:
+                indent_space = ' ' * 8
+            if info:
+                for key, value in info.items():
+                    output.append(f"{key}: {value}")
+            output = f"\n{indent_space}".join(output)
+            return output
         else:
-            dict_tree[exp_name] = {}
+            return None
 
-    print_tree(dict_tree)
+    @typer_app.command(name="manager")
+    def manager_command(ctx: typer.Context):
+        """ Launch the TUI manager."""
+        config = ctx.obj
+        f = io.StringIO()
+        with redirect_stdout(f):
+            list_command(ctx, collapse=False, verbose=False, promoted=False, experiments=None)
+        output = f.getvalue()
+        tui_main(output)
 
-    
-def promote_paths(paths):
-    """ Promotes experiment runs
-
-    [Args]
-    paths (list): list of paths (str)
-
-    """
-    for source in paths:
-        x = os.path.relpath(source, LOGS_DIR)
-        destination = os.path.join(RESULTS_DIR, x)    
-        shutil.copytree(source, destination, ignore=ignore_checkpoints)
-
-def ignore_checkpoints(dir, contents):
-    """ Helper function that skips copying checkpoints folders. Used by shutil.copytree(), in promote_paths().
-    """
-    return ['checkpoints'] if 'checkpoints' in contents else []
-
-def get_hyper_params(run_path,last_indent=False):
-    """ Obtain hyper parameters for a run
-
-    [Args]
-    run_path (str): path for a run
-
-    [Returns]
-     output (str): hyperparameters. However returns None if hparams.yaml doesnt exist.
-    
-    """
-    hparam_file_path = os.path.join(run_path, 'hparams.yaml')
-    if os.path.exists(hparam_file_path):
-        output = []
-        info = load_yaml_file(hparam_file_path)
-        if not last_indent:
-            indent_space = '│' + ' ' * 7
-        else:
-            indent_space = ' ' * 8
-        if info:
-            for key, value in info.items():
-                output.append(f"{key}: {value}")
-        output = f"\n{indent_space}".join(output)
-        return output
-    else:
-        return None
-
-@app.command(name="manager")
-def manager_command():
-    """ Launch the TUI manager."""
-    f = io.StringIO()
-    with redirect_stdout(f):
-        list_command(collapse=False, verbose=False, promoted=False, experiments=None)
-    output = f.getvalue()
-    tui_main(output)
+    typer_app()

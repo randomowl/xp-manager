@@ -7,7 +7,6 @@ import subprocess
 import sys
 from rich.panel import Panel
 from rich import print
-import xp_manager.config as config
 
 def parse_version_numbers(runs_input):
     """
@@ -140,25 +139,25 @@ def process_meta_data(meta_file_path, metrics_file_path):
         status = info["status"]
     return info
                 
-def parse_details(status, duration, ckpt_path, created):
+def parse_details(config, status, duration, ckpt_path, created):
     """ Prepare the details for print_exp_tree
     """
-    return f": {parse_status_icon(status)} {duration} {parse_checkpoint_icon(ckpt_path)} {parse_created_time(created)}"
+    return f": {parse_status_icon(config, status)} {duration} {parse_checkpoint_icon(config, ckpt_path)} {parse_created_time(config, created)}"
 
-def parse_created_time(created):
+def parse_created_time(config, created):
     """ Shows a calendar icon and created time
     """
-    if config.USE_ICONS_P:
+    if config.use_icons_p:
         calendar_icon = chr(int('f073', 16))
         return calendar_icon + " " + created
     return created
 
     
-def parse_status_icon(status):
+def parse_status_icon(config, status):
     """ Replace status words by nerd icons 
     """
 
-    if config.USE_ICONS_P:
+    if config.use_icons_p:
         match status:
             case 'finished':
                 check_icon = chr(int('f14a', 16))
@@ -173,7 +172,7 @@ def parse_status_icon(status):
                 shell_error('parse_status_icon: invalid status value.')
     return status
 
-def parse_checkpoint_icon(path):
+def parse_checkpoint_icon(config, path):
     """ Confirms if checkpoints exist in path, parse icon, and size
 
     [Args]
@@ -187,7 +186,7 @@ def parse_checkpoint_icon(path):
     if os.path.exists(path) and any(file.endswith('.ckpt') for file in os.listdir(path)):
         folder_size = du(path)
         ckpt_icon = 'ckpt'
-        if config.USE_ICONS_P:
+        if config.use_icons_p:
             ckpt_icon = chr(int('f023b', 16))
 
         return f"[bright_blue]{ckpt_icon} {folder_size}[/bright_blue]"
@@ -231,7 +230,7 @@ def y_or_n(prompt):
         else:
             return False
 
-def parse_experiments_runs(X, only_ckpt=False, list_all_runs_default=False, get_paths_p=True):
+def parse_experiments_runs(config, X, only_ckpt=False, list_all_runs_default=False, get_paths_p=True):
     """
     Parse experiments and runs given as arguments
 
@@ -270,7 +269,7 @@ def parse_experiments_runs(X, only_ckpt=False, list_all_runs_default=False, get_
         # if run is just a number, append 'version_' 
         runs = ['version_' + r if r.isdigit() else r for r in runs]
 
-        exp_path = os.path.join(config.LOGS_DIR, exp)
+        exp_path = os.path.join(config.logs_dir, exp)
         # check if experiment correspond to real paths
         if not os.path.exists(exp_path):
             shell_error(f"The following experiment could not be found:[dark_orange] {exp} [/dark_orange]")
@@ -292,23 +291,23 @@ def parse_experiments_runs(X, only_ckpt=False, list_all_runs_default=False, get_
             if runs:
                 for run in runs:
                     if only_ckpt:
-                        ckpt_path = os.path.join(config.LOGS_DIR, exp, run, "checkpoints")
+                        ckpt_path = os.path.join(config.logs_dir, exp, run, "checkpoints")
                         if os.path.exists(ckpt_path):
                             paths.append(ckpt_path)
                     else:
-                        paths.append(os.path.join(config.LOGS_DIR, exp, run))
+                        paths.append(os.path.join(config.logs_dir, exp, run))
             # else delete whole experiment
             else:
                 if only_ckpt:
                     # check all runs of this exp and set only the checkpoints folder to be deleted, leaving the run intact
-                    ckpt_paths = [os.path.join(config.LOGS_DIR, exp, run, "checkpoints")
-                                  for run in os.listdir(os.path.join(config.LOGS_DIR, exp))
-                                  if os.path.exists(os.path.join(config.LOGS_DIR, exp, run, "checkpoints"))]
+                    ckpt_paths = [os.path.join(config.logs_dir, exp, run, "checkpoints")
+                                  for run in os.listdir(os.path.join(config.logs_dir, exp))
+                                  if os.path.exists(os.path.join(config.logs_dir, exp, run, "checkpoints"))]
 
                     if ckpt_paths: # if not empty
                         paths.extend(ckpt_paths)
                 else:
-                   paths.append(os.path.join(config.LOGS_DIR, exp))
+                   paths.append(os.path.join(config.logs_dir, exp))
 
     
     if get_paths_p:
@@ -318,7 +317,7 @@ def parse_experiments_runs(X, only_ckpt=False, list_all_runs_default=False, get_
     else:
         return tree
 
-def promote_paths(paths):
+def promote_paths(config, paths):
     """ Promotes experiment runs
 
     [Args]
@@ -326,8 +325,8 @@ def promote_paths(paths):
 
     """
     for source in paths:
-        x = os.path.relpath(source, config.LOGS_DIR)
-        destination = os.path.join(config.RESULTS_DIR, x)    
+        x = os.path.relpath(source, config.logs_dir)
+        destination = os.path.join(config.results_dir, x)    
         shutil.copytree(source, destination, ignore=ignore_checkpoints)
 
 def ignore_checkpoints(dir, contents):

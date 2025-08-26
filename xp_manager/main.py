@@ -9,13 +9,12 @@
 # ---------------------- Preamble -----------------------------
 import os
 import sys
-from .config import initialize_config
-
-# Initialize configuration
-initialize_config()
-
-# ------------------------- Define Typer App -------------------------
+from .config import AppConfig
 from .cli import app
 
+def run_cli():
+    config = AppConfig()
+    app(config)
+
 if __name__ == "__main__":
-    app()
+    run_cli()
