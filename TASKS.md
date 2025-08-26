@@ -1,7 +1,7 @@
-## [ ] 1. Refactor and Modularize `xp_manager/main.py`
+## [x] 1. Refactor and Modularize `xp_manager/main.py`
 This task involves breaking down the monolithic `xp_manager/main.py` file into smaller, more manageable, and logically separated modules to improve maintainability, readability, and testability.
 
-  - [ ] 1.1. **Create `xp_manager/cli.py`**:
+  - [x] 1.1. **Create `xp_manager/cli.py`**:
     - Move all Typer command definitions (`@app.command`, `@app.callback`) from `main.py` to this new file.
     - Ensure `typer.Typer()` app initialization is handled here.
     - Update `main.py` to import and run the Typer app from `cli.py`.
@@ -9,20 +9,20 @@ This task involves breaking down the monolithic `xp_manager/main.py` file into s
   - [ ] 1.2. **Create `xp_manager/core/` directory**:
     - Establish a new directory `xp_manager/core/` to house the core business logic of the application.
 
-  - [ ] 1.3. **Create `xp_manager/core/utils.py`**:
+  - [x] 1.3. **Create `xp_manager/core/utils.py`**:
     - Move general utility functions that are not directly tied to CLI commands or TUI components into this file.
     - Examples include `y_or_n`, `du`, `match_pattern`, `parse_version_numbers`, `print_tree`, `print_subtree`, `load_yaml_file`, `update_meta_file`, `file_touched_recently_p`, `process_meta_data`, `parse_details`, `parse_created_time`, `parse_status_icon`, `parse_checkpoint_icon`.
 
-  - [ ] 1.4. **Create `xp_manager/config.py`**:
+  - [x] 1.4. **Create `xp_manager/config.py`**:
     - Move all configuration loading and management logic to this file.
     - This includes `load_config`, `prompt_dir_creation_if_not_exist`, `find_git_base_path`, and the initialization of global configuration variables (which will be refactored in Task 2).
     - This file should be responsible for providing a centralized configuration object.
 
-  - [ ] 1.5. **Create `xp_manager/tui.py`**:
+  - [x] 1.5. **Create `xp_manager/tui.py`**:
     - Move all Textual TUI-related code (`TUIApp` class, `tui_main` function, `CSS_PATH`) to this file.
     - Ensure `main.py` or `cli.py` can import and launch the TUI from here.
 
-  - [ ] 1.6. **Update `xp_manager/main.py`**:
+  - [x] 1.6. **Update `xp_manager/main.py`**:
     - Refactor `main.py` to primarily serve as the entry point, importing and orchestrating the new modules.
     - It should be significantly smaller and cleaner after the refactoring.
 
