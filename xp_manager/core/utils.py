@@ -4,9 +4,13 @@ import yaml
 import time
 import re
 import subprocess
-import sys
-from rich.panel import Panel
 from rich import print
+
+from xp_manager.core.exceptions import (
+    ExperimentNotFoundError,
+    RunNotFoundError,
+    InvalidInputError,
+)
 
 def parse_version_numbers(runs_input):
     """
@@ -169,7 +173,7 @@ def parse_status_icon(config, status):
                 clock_icon = chr(int('f0954', 16))
                 status = clock_icon
             case _:
-                shell_error('parse_status_icon: invalid status value.')
+                raise InvalidInputError('parse_status_icon: invalid status value.')
     return status
 
 def parse_checkpoint_icon(config, path):
@@ -193,12 +197,6 @@ def parse_checkpoint_icon(config, path):
     else:
         return ""
 
-def shell_error(error_message):
-    """ Print error message and return error code
-    """
-    print(Panel(error_message, title="Error", border_style="red", expand=False))
-    sys.exit(1)
-    
 def trash_paths(paths, permdel_p=False):
     """ Sends files to Trash using trash-cli if possible
 
@@ -213,7 +211,7 @@ def trash_paths(paths, permdel_p=False):
         arguments = ' '.join(paths)
         os.system('trash ' + arguments)
     else:
-        shell_error("'trash' command not found.\nThis package uses trash-cli (https://pypi.org/project/trash-cli/)\nto safely dispose of experiments. If you would like use this facility, install trash-cli with:\n (Debian/Ubuntu) sudo apt install trash-cli \n (Python) pip install trash-cli \n\n If you would rather permanently remove experiments, use the flag -R . See 'xp del --help' for more details.")
+        raise FileNotFoundError("'trash' command not found.\nThis package uses trash-cli (https://pypi.org/project/trash-cli/)\nto safely dispose of experiments. If you would like use this facility, install trash-cli with:\n (Debian/Ubuntu) sudo apt install trash-cli \n (Python) pip install trash-cli \n\n If you would rather permanently remove experiments, use the flag -R . See 'xp del --help' for more details.")
 
     
 def y_or_n(prompt):
@@ -272,7 +270,7 @@ def parse_experiments_runs(config, X, only_ckpt=False, list_all_runs_default=Fal
         exp_path = os.path.join(config.logs_dir, exp)
         # check if experiment correspond to real paths
         if not os.path.exists(exp_path):
-            shell_error(f"The following experiment could not be found:[dark_orange] {exp} [/dark_orange]")
+            raise ExperimentNotFoundError(f"The following experiment could not be found:[dark_orange] {exp} [/dark_orange]")
             
         if list_all_runs_default and not runs:
             runs = sorted([run for run in os.listdir(exp_path)
@@ -282,7 +280,7 @@ def parse_experiments_runs(config, X, only_ckpt=False, list_all_runs_default=Fal
         if runs:
             not_existing = [run for run in runs if not os.path.exists(os.path.join(exp_path, run))]
             if not_existing:
-                shell_error(f"The following runs could not be found: {not_existing}")
+                raise RunNotFoundError(f"The following runs could not be found: {not_existing}")
 
         tree.append({'name':exp, 'runs':runs})
 
@@ -312,7 +310,7 @@ def parse_experiments_runs(config, X, only_ckpt=False, list_all_runs_default=Fal
     
     if get_paths_p:
         if only_ckpt and not paths: # if paths is empty
-            shell_error('The experiment(s) have no checkpoints to be removed')
+            raise FileNotFoundError('The experiment(s) have no checkpoints to be removed')
         return tree, paths
     else:
         return tree

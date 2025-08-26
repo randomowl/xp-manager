@@ -43,22 +43,22 @@ This task focuses on replacing scattered global variables with a centralized con
   - [x] 2.4. **Remove global variable declarations**:
     - Eliminate all `global` statements and direct global variable assignments from the codebase once they are replaced by the `Config` object.
 
-## [ ] 3. Refactor Error Handling to Use Custom Exceptions
+## [x] 3. Refactor Error Handling to Use Custom Exceptions
 This task aims to replace the rigid `shell_error` function with a more robust and testable exception-based error handling mechanism.
 
-  - [ ] 3.1. **Define custom exception classes**:
+  - [x] 3.1. **Define custom exception classes**:
     - Create specific exception classes for different error scenarios (e.g., in `xp_manager/core/exceptions.py` if a new file is created for them, or `xp_manager/core/utils.py`).
     - Examples: `ExperimentNotFoundError`, `RunNotFoundError`, `InvalidInputError`, `ConfigError`.
 
-  - [ ] 3.2. **Modify functions to raise custom exceptions**:
+  - [x] 3.2. **Modify functions to raise custom exceptions**:
     - Update functions that currently call `shell_error` (e.g., `parse_experiments_runs`, `find_git_base_path`, `clear_command`, `prompt_dir_creation_if_not_exist`) to `raise` the appropriate custom exception instead.
     - Ensure meaningful error messages are passed to the exceptions.
 
-  - [ ] 3.3. **Implement `try...except` blocks in command functions**:
+  - [x] 3.3. **Implement `try...except` blocks in command functions**:
     - In `xp_manager/cli.py`, wrap the logic within each Typer command function (`list_command`, `del_command`, `promote_command`, `clear_command`) with `try...except` blocks.
     - Catch the custom exceptions and use `rich.panel.Panel` to display user-friendly error messages, similar to the current `shell_error` output, but without exiting immediately from within the utility functions.
 
-  - [ ] 3.4. **Remove or deprecate the `shell_error` function**:
+  - [x] 3.4. **Remove or deprecate the `shell_error` function**:
     - Once all calls to `shell_error` have been replaced by exception raising and handling, remove the `shell_error` function or mark it for deprecation.
 
 ## [ ] 4. Decompose and Simplify `parse_experiments_runs`

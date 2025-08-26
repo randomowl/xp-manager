@@ -27,12 +27,18 @@ from .core.utils import (
     parse_created_time,
     parse_status_icon,
     parse_checkpoint_icon,
-    shell_error,
     trash_paths,
     y_or_n,
     parse_experiments_runs
 )
 from .config import AppConfig
+from .core.exceptions import (
+    XpManagerError,
+    ExperimentNotFoundError,
+    RunNotFoundError,
+    InvalidInputError,
+    ConfigError,
+)
 
 def app(config: AppConfig):
     typer_app = typer.Typer(no_args_is_help=True, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
@@ -73,18 +79,22 @@ def app(config: AppConfig):
 
         """
         config = ctx.obj
-        if promoted: #show promoted experiments
-            config.list_all_experiments = sorted([exp for exp in os.listdir(config.results_dir)])
-            config.logs_dir = config.results_dir
+        try:
+            if promoted: #show promoted experiments
+                config.list_all_experiments = sorted([exp for exp in os.listdir(config.results_dir)])
+                config.logs_dir = config.results_dir
 
-        # check if the given experiments exist as experiments in the database
-        if not experiments:
-            # list all experiments
-            experiments = config.list_all_experiments
-            
-        experiments = parse_experiments_runs(config, experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
+            # check if the given experiments exist as experiments in the database
+            if not experiments:
+                # list all experiments
+                experiments = config.list_all_experiments
+                
+            experiments = parse_experiments_runs(config, experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
 
-        print_exp_tree(config, experiments, collapse=collapse, verbose=verbose)
+            print_exp_tree(config, experiments, collapse=collapse, verbose=verbose)
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
 
     @typer_app.command(name="del")
     def del_command(
@@ -113,57 +123,60 @@ def app(config: AppConfig):
         
         """
         config = ctx.obj
-        experiments = experiments
-        if "all" in experiments:
-            # list all experiments
-            experiments = sorted([exp for exp in os.listdir(config.logs_dir) if os.path.isdir(os.path.join(config.logs_dir, exp))])
+        try:
+            if not experiments:
+                raise InvalidInputError("No experiments provided. Please provide at least one experiment or use 'all'.")
+            if "all" in experiments:
+                # list all experiments
+                experiments = sorted([exp for exp in os.listdir(config.logs_dir) if os.path.isdir(os.path.join(config.logs_dir, exp))])
+                
             
-        
-        del_tree, del_paths = parse_experiments_runs(config, experiments, only_ckpt=only_checkpoints)
+            del_tree, del_paths = parse_experiments_runs(config, experiments, only_ckpt=only_checkpoints)
 
-        # check if each path exists        
-        nonexisting_paths = [p for p in del_paths if not os.path.isdir(p)]
-        
-        if nonexisting_paths:
-            config.shell_error(f"Some experiments/runs could not be found: {nonexisting_paths}")
-        
-        # show what will be deleted and ask to continue, unless --force is called
-        if force:
-             trash_paths(del_paths, permdel_p=perm_remove)
-        else:
-            if only_checkpoints:
-                print('[red]CHECKPOINTS of the following experiments/runs will be deleted:[/red]')
-            else:
-                print('[red]The following experiments/runs will be deleted:[/red]')
-            print_exp_tree(config, del_tree)
-            if y_or_n("Proceed?"):
+            # show what will be deleted and ask to continue, unless --force is called
+            if force:
                  trash_paths(del_paths, permdel_p=perm_remove)
             else:
-                config.shell_error("Operation cancelled.")
+                if only_checkpoints:
+                    print('[red]CHECKPOINTS of the following experiments/runs will be deleted:[/red]')
+                else:
+                    print('[red]The following experiments/runs will be deleted:[/red]')
+                print_exp_tree(config, del_tree)
+                if y_or_n("Proceed?"):
+                     trash_paths(del_paths, permdel_p=perm_remove)
+                else:
+                    raise InvalidInputError("Operation cancelled.")
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
 
     @typer_app.command(name="clear")
     def clear_command(ctx: typer.Context):
         """ Deletes plots from the temporary plots directory
         """
         config = ctx.obj
-        # Get a list of all PDF files in the directory
-        pdf_files = [file for file in os.listdir(config.tmp_dir) if file.endswith('.pdf')]
+        try:
+            # Get a list of all PDF files in the directory
+            pdf_files = [file for file in os.listdir(config.tmp_dir) if file.endswith('.pdf')]
 
-         # Check if there are any PDF files
-        if not pdf_files:
-            config.shell_error(f"No PDF files found in the directory {config.tmp_dir}.")
+             # Check if there are any PDF files
+            if not pdf_files:
+                raise FileNotFoundError(f"No PDF files found in the directory {config.tmp_dir}.")
 
-        print(f"PDF files to be deleted:")
-        for file in pdf_files:
-            print(f"  {file}")
+            print(f"PDF files to be deleted:")
+            for file in pdf_files:
+                print(f"  {file}")
 
-        # Confirm
-        if not y_or_n(f"Proceed?"):
-            config.shell_error("Operation cancelled.")
+            # Confirm
+            if not y_or_n(f"Proceed?"):
+                raise InvalidInputError("Operation cancelled.")
 
-        # Delete all PDF files
-        for file in pdf_files:
-            os.remove(os.path.join(config.tmp_dir, file))
+            # Delete all PDF files
+            for file in pdf_files:
+                os.remove(os.path.join(config.tmp_dir, file))
+        except (XpManagerError, FileNotFoundError) as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
 
     @typer_app.command(name="promote")
     def promote_command(
@@ -178,24 +191,24 @@ def app(config: AppConfig):
         experiments: list of experiment/runs  to delete.
         """
         config = ctx.obj
-        tree, paths = parse_experiments_runs(config, experiments)
+        try:
+            if not experiments:
+                raise InvalidInputError("No experiments provided. Please provide at least one experiment or use 'all'.")
+            tree, paths = parse_experiments_runs(config, experiments)
 
-        # check if each path exists        
-        nonexisting_paths = [p for p in paths if not os.path.isdir(p)]
-        
-        if nonexisting_paths:
-            config.shell_error(f"Some experiments/runs could not be found: {nonexisting_paths}")
-        
-        # show what will be promoted and ask to continue, unless --force is called
-        if force:
-             promote_paths(config, paths)
-        else:
-            print(f'[red]The following experiments/runs will be promoted to {config.results_dir}:[/red]')
-            print_exp_tree(config, tree)
-            if y_or_n("Proceed?"):
+            # show what will be promoted and ask to continue, unless --force is called
+            if force:
                  promote_paths(config, paths)
             else:
-                config.shell_error("Operation cancelled.")
+                print(f'[red]The following experiments/runs will be promoted to {config.results_dir}:[/red]')
+                print_exp_tree(config, tree)
+                if y_or_n("Proceed?"):
+                     promote_paths(config, paths)
+                else:
+                    raise InvalidInputError("Operation cancelled.")
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
 
     def print_exp_tree(config, tree, collapse=False, verbose=False):
         """ Print tree of experiments and runs
