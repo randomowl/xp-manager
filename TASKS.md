@@ -86,3 +86,6 @@ This task focuses on breaking down the complex `parse_experiments_runs` function
   - [ ] 4.4. **Update `ls`, `del`, `promote` commands**:
     - Modify `list_command`, `del_command`, and `promote_command` to use these new, smaller functions in sequence instead of directly calling the monolithic `parse_experiments_runs`.
     - This will make the command logic clearer and easier to follow.
+
+## [x] 5. Implement TUI debug mode
+  - [x] 5.1. Add `--debug` flag to `manager` command to exit after loading.

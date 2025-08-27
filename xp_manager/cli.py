@@ -295,13 +295,16 @@ def app(config: AppConfig):
             return None
 
     @typer_app.command(name="manager")
-    def manager_command(ctx: typer.Context):
+    def manager_command(
+        ctx: typer.Context,
+        debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False
+    ):
         """ Launch the TUI manager."""
         config = ctx.obj
         f = io.StringIO()
         with redirect_stdout(f):
             list_command(ctx, collapse=False, verbose=False, promoted=False, experiments=None)
         output = f.getvalue()
-        tui_main(output)
+        tui_main(output, debug=debug)
 
     typer_app()

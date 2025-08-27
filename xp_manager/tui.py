@@ -6,6 +6,12 @@ from contextlib import redirect_stdout
 
 class TUIApp(App):
     CSS_PATH = "main.tcss"
+
+    def __init__(self, list_output: str, exit_after_load: bool = False, **kwargs):
+        super().__init__(**kwargs)
+        self.list_output = list_output
+        self.exit_after_load = exit_after_load
+
     def compose(self) -> ComposeResult:
         """Create child widgets for the app."""
         yield Header()
@@ -18,13 +24,13 @@ class TUIApp(App):
 
     def on_mount(self) -> None:
         """Called when the app is mounted."""
-        # This part will be handled by cli.py, which will pass the output
-        pass
+        self.query_one("#experiments-list").update(self.list_output)
+        if self.exit_after_load:
+            self.exit()
 
-def tui_main(list_output: str):
+def tui_main(list_output: str, debug: bool = False):
     """
     The entry point of the TUI application.
     """
-    app = TUIApp()
-    app.query_one("#experiments-list").update(list_output)
+    app = TUIApp(list_output=list_output, exit_after_load=debug)
     app.run()
