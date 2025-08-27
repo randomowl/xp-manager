@@ -16,9 +16,13 @@ class TUIApp(App):
         """Create child widgets for the app."""
         yield Header()
         with Container(id="app-grid"):
-            with Container(id="experiments-container"):
+            experiments_container = Container(id="experiments-container")
+            experiments_container.border_title = "Experiments"
+            with experiments_container:
                 yield Static("Experiments", id="experiments-list")
-            with Container(id="details-container"):
+            details_container = Container(id="details-container")
+            details_container.border_title = "Details"
+            with details_container:
                 yield Static("Details", id="details-view")
         yield Footer()
 

@@ -8,11 +8,11 @@
 #experiments-container {
     width: 1fr;
     height: 100%;
-    border: solid $primary;
+    border: solid white;
 }
 
 #details-container {
     width: 1fr;
     height: 100%;
-    border: solid $primary;
+    border: solid white;
 }
