@@ -6,7 +6,8 @@ setup(
     packages=find_packages(),
     install_requires=[
         "typer",
-        "textual"
+        "textual",
+        "trash-cli"
     ],
     description='XP Experiment Manager',
     long_description=open('README.md').read(),

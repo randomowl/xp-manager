@@ -12,25 +12,12 @@ from contextlib import redirect_stdout
 import sys
 import subprocess
 import tomllib
+from pathlib import Path
 from .tui import tui_main
-from .core.utils import (
-    parse_version_numbers,
-    du,
-    match_pattern,
-    print_tree,
-    print_subtree,
-    load_yaml_file,
-    update_meta_file,
-    file_touched_recently_p,
-    process_meta_data,
-    parse_details,
-    parse_created_time,
-    parse_status_icon,
-    parse_checkpoint_icon,
-    trash_paths,
-    y_or_n,
-    parse_experiments_runs
-)
+from .core.datastore import get_experiments
+from .core.services import delete_experiments, promote_experiments
+from .core.data_models import Experiment, Run
+from .core.utils import print_tree # Keep print_tree for now, will adapt print_exp_tree to use it
 from .config import AppConfig
 from .core.exceptions import (
     XpManagerError,
@@ -80,18 +67,8 @@ def app(config: AppConfig):
         """
         config = ctx.obj
         try:
-            if promoted: #show promoted experiments
-                config.list_all_experiments = sorted([exp for exp in os.listdir(config.results_dir)])
-                config.logs_dir = config.results_dir
-
-            # check if the given experiments exist as experiments in the database
-            if not experiments:
-                # list all experiments
-                experiments = config.list_all_experiments
-                
-            experiments = parse_experiments_runs(config, experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
-
-            print_exp_tree(config, experiments, collapse=collapse, verbose=verbose)
+            experiments_data = get_experiments(config, experiments, list_all_runs_default=True, promoted_mode=promoted)
+            print_exp_tree(config, experiments_data, collapse=collapse, verbose=verbose)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
@@ -124,28 +101,7 @@ def app(config: AppConfig):
         """
         config = ctx.obj
         try:
-            if not experiments:
-                raise InvalidInputError("No experiments provided. Please provide at least one experiment or use 'all'.")
-            if "all" in experiments:
-                # list all experiments
-                experiments = sorted([exp for exp in os.listdir(config.logs_dir) if os.path.isdir(os.path.join(config.logs_dir, exp))])
-                
-            
-            del_tree, del_paths = parse_experiments_runs(config, experiments, only_ckpt=only_checkpoints)
-
-            # show what will be deleted and ask to continue, unless --force is called
-            if force:
-                 trash_paths(del_paths, permdel_p=perm_remove)
-            else:
-                if only_checkpoints:
-                    print('[red]CHECKPOINTS of the following experiments/runs will be deleted:[/red]')
-                else:
-                    print('[red]The following experiments/runs will be deleted:[/red]')
-                print_exp_tree(config, del_tree)
-                if y_or_n("Proceed?"):
-                     trash_paths(del_paths, permdel_p=perm_remove)
-                else:
-                    raise InvalidInputError("Operation cancelled.")
+            delete_experiments(config, experiments, force, perm_remove, only_checkpoints)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
@@ -192,55 +148,37 @@ def app(config: AppConfig):
         """
         config = ctx.obj
         try:
-            if not experiments:
-                raise InvalidInputError("No experiments provided. Please provide at least one experiment or use 'all'.")
-            tree, paths = parse_experiments_runs(config, experiments)
-
-            # show what will be promoted and ask to continue, unless --force is called
-            if force:
-                 promote_paths(config, paths)
-            else:
-                print(f'[red]The following experiments/runs will be promoted to {config.results_dir}:[/red]')
-                print_exp_tree(config, tree)
-                if y_or_n("Proceed?"):
-                     promote_paths(config, paths)
-                else:
-                    raise InvalidInputError("Operation cancelled.")
+            promote_experiments(config, experiments, force)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
-    def print_exp_tree(config, tree, collapse=False, verbose=False):
+    def print_exp_tree(config: AppConfig, experiments: List[Experiment], collapse: bool = False, verbose: bool = False):
         """ Print tree of experiments and runs
 
         [Args]
-        tree (dict): {'name': str, 'runs': list of strings}
+        experiments (List[Experiment]): List of Experiment objects
         verbose (bool): show run parameters
         
         """
         dict_tree = {}
-        for exp in tree:
-            exp_name = f"[blue]{exp['name']}[/blue]"
+        for exp in experiments:
+            exp_name = f"[blue]{exp.name}[/blue]"
             if not collapse:
                 run_dict_tree = {}
-                for run in exp['runs']:
-                    run_path = os.path.join(config.logs_dir, exp['name'], run)
-                    meta_file_path = os.path.join(run_path, 'meta.yaml')
-                    metrics_file_path = os.path.join(run_path, 'metrics.csv')
-                    ckpt_file_path = os.path.join(run_path, 'checkpoints')
-                    if os.path.exists(meta_file_path) and os.path.exists(metrics_file_path):
-                        info = process_meta_data(meta_file_path, metrics_file_path)
-                        details = parse_details(config, info['status'],
-                                                info['duration'],
-                                                ckpt_file_path,
-                                                info['created'])
-                        run_print = run + details
-                    else:
-                        run_print = run
-
-                    last_indent = run == exp['runs'][-1]
-                    hparams_str = get_hyper_params(run_path, last_indent=last_indent)
-                    if verbose and hparams_str:
+                for run in exp.runs:
+                    run_print = run.name + run.details_str
+                    
+                    if verbose and run.hyperparameters:
+                        output = []
+                        # Determine indentation based on whether it's the last run
+                        # This logic needs to be adapted if we want to perfectly replicate the old tree style
+                        # For simplicity, let's use a fixed indent for now or pass more context
+                        indent_space = '│' + ' ' * 7 # Default indent
+                        
+                        for key, value in run.hyperparameters.items():
+                            output.append(f"{key}: {value}")
+                        hparams_str = f"\n{indent_space}".join(output)
                         run_dict_tree[run_print] = hparams_str
                     else:
                         run_dict_tree[run_print] = {}
@@ -251,49 +189,6 @@ def app(config: AppConfig):
 
         print_tree(dict_tree)
 
-    def promote_paths(config, paths):
-        """ Promotes experiment runs
-
-        [Args]
-        paths (list): list of paths (str)
-
-        """
-        for source in paths:
-            x = os.path.relpath(source, config.logs_dir)
-            destination = os.path.join(config.results_dir, x)    
-            shutil.copytree(source, destination, ignore=ignore_checkpoints)
-
-    def ignore_checkpoints(dir, contents):
-        """ Helper function that skips copying checkpoints folders. Used by shutil.copytree(), in promote_paths().
-        """
-        return ['checkpoints'] if 'checkpoints' in contents else []
-
-    def get_hyper_params(run_path,last_indent=False):
-        """ Obtain hyper parameters for a run
-
-        [Args]
-        run_path (str): path for a run
-
-        [Returns]
-         output (str): hyperparameters. However returns None if hparams.yaml doesnt exist.
-        
-        """
-        hparam_file_path = os.path.join(run_path, 'hparams.yaml')
-        if os.path.exists(hparam_file_path):
-            output = []
-            info = load_yaml_file(hparam_file_path)
-            if not last_indent:
-                indent_space = '│' + ' ' * 7
-            else:
-                indent_space = ' ' * 8
-            if info:
-                for key, value in info.items():
-                    output.append(f"{key}: {value}")
-            output = f"\n{indent_space}".join(output)
-            return output
-        else:
-            return None
-
     @typer_app.command(name="manager")
     def manager_command(
         ctx: typer.Context,
@@ -302,8 +197,7 @@ def app(config: AppConfig):
         """ Launch the TUI manager."""
         config = ctx.obj
         try:
-            experiments = config.list_all_experiments
-            experiments_data = parse_experiments_runs(config, experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
+            experiments_data = get_experiments(config, list_all_runs_default=True)
             tui_main(experiments_data, debug=debug)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))

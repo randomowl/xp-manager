@@ -4,12 +4,11 @@ from textual.containers import Container
 from textual.binding import Binding
 from textual import on
 from textual.events import Key
-import io
-from contextlib import redirect_stdout
-import os
-import yaml
+from typing import List
 from .dialogs import HelpDialog
 from rich.text import Text
+from xp_manager.core.data_models import Experiment, Run
+from xp_manager.config import AppConfig # Assuming AppConfig might be needed for icons/paths if not passed via Run/Experiment
 
 class ExperimentTree(Tree):
     def on_key(self, event: Key) -> None:
@@ -28,11 +27,10 @@ class TUIApp(App):
     ]
 
 
-    def __init__(self, experiments_data: list, exit_after_load: bool = False, **kwargs):
+    def __init__(self, experiments_data: List[Experiment], exit_after_load: bool = False, **kwargs):
         super().__init__(**kwargs)
         self.experiments_data = experiments_data
         self.exit_after_load = exit_after_load
-        self.logs_dir = "logs"
 
     def compose(self) -> ComposeResult:
         """Create child widgets for the app."""
@@ -54,9 +52,11 @@ class TUIApp(App):
         tree.root.expand()
         tree.root.allow_expand = False
         for exp in self.experiments_data:
-            exp_node = tree.root.add(exp['name'])
-            for run in exp['runs']:
-                exp_node.add_leaf(run)
+            exp_node = tree.root.add(exp.name, data=exp)
+            for run in exp.runs:
+                # Use the pre-formatted details_str for the label
+                run_label = run.name + run.details_str
+                run_node = exp_node.add_leaf(run_label, data=run)
 
         if self.exit_after_load:
             self.exit()
@@ -67,52 +67,38 @@ class TUIApp(App):
         details_view = self.query_one("#details-view", Static)
         node = event.node
 
-        if node.parent is None:
-            details_view.update("Select an experiment or run to see details.")
-            return
+        node_data = node.data
 
-        if node.allow_expand:  # Experiment node
-            versions = [child.label.plain for child in node.children]
-            details_view.update("\n".join(versions))
-        else:  # Version node
-            exp_name = node.parent.label.plain
-            run_name_parts = node.label.plain.split(':')
-            run_name = run_name_parts[0].strip()
-            
-            hparams_path = os.path.join(self.logs_dir, exp_name, run_name, "hparams.yaml")
-            meta_path = os.path.join(self.logs_dir, exp_name, run_name, "meta.yaml")
-            
+        if isinstance(node_data, Experiment):  # Experiment node
             details_text = Text()
-            
-            if os.path.exists(hparams_path):
-                with open(hparams_path, "r") as f:
-                    try:
-                        hparams_content = yaml.safe_load(f)
-                        details_text.append("Hyperparameters\n", style="bold magenta")
-                        for key, value in hparams_content.items():
-                            details_text.append(f"  {key}: ", style="bold cyan")
-                            details_text.append(f"{value}\n", style="white")
-                    except yaml.YAMLError as e:
-                        details_text.append(f"Error parsing hparams.yaml: {e}\n", style="bold red")
+            details_text.append(f"Experiment: {node_data.name}\n", style="bold green")
+            details_text.append(f"Path: {node_data.path}\n", style="cyan")
+            details_text.append(f"Runs: {len(node_data.runs)}\n", style="cyan")
+            details_view.update(details_text)
+        elif isinstance(node_data, Run):  # Run node
+            details_text = Text()
+
+            details_text.append("Hyperparameters\n", style="bold magenta")
+            if node_data.hyperparameters:
+                for key, value in node_data.hyperparameters.items():
+                    details_text.append(f"  {key}: ", style="bold cyan")
+                    details_text.append(f"{value}\n", style="white")
             else:
-                details_text.append("hparams.yaml not found.\n", style="bold red")
+                details_text.append("  No hyperparameters found.\n", style="red")
 
             details_text.append("\n")
 
-            if os.path.exists(meta_path):
-                with open(meta_path, "r") as f:
-                    try:
-                        meta_content = yaml.safe_load(f)
-                        details_text.append("Metadata\n", style="bold magenta")
-                        for key, value in meta_content.items():
-                            details_text.append(f"  {key}: ", style="bold cyan")
-                            details_text.append(f"{value}\n", style="white")
-                    except yaml.YAMLError as e:
-                        details_text.append(f"Error parsing meta.yaml: {e}\n", style="bold red")
+            details_text.append("Metadata\n", style="bold magenta")
+            if node_data.metadata:
+                for key, value in node_data.metadata.items():
+                    details_text.append(f"  {key}: ", style="bold cyan")
+                    details_text.append(f"{value}\n", style="white")
             else:
-                details_text.append("meta.yaml not found.\n", style="bold red")
+                details_text.append("  No metadata found.\n", style="red")
 
             details_view.update(details_text)
+        else:
+            details_view.update("Select an experiment or run to see details.")
 
     def action_toggle_collapse(self) -> None:
         """Toggle the collapse state of the currently selected node."""
@@ -135,7 +121,7 @@ class TUIApp(App):
         """Quit the application."""
         self.exit()
 
-def tui_main(experiments_data: list, debug: bool = False):
+def tui_main(experiments_data: List[Experiment], debug: bool = False):
     """
     The entry point of the TUI application.
     """

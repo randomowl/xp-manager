@@ -4,6 +4,7 @@ import tomllib
 import sys
 import subprocess
 from rich import print
+from pathlib import Path
 
 from xp_manager.core.exceptions import ConfigError
 
@@ -16,6 +17,7 @@ class AppConfig:
         self.tmp_dir = ""
         self.results_dir = ""
         self.list_all_experiments = []
+        self.promoted_mode = False # Added this line
         self.initialize_config()
 
     def y_or_n(self, prompt):
@@ -76,11 +78,11 @@ class AppConfig:
 
         return config
 
-    def prompt_dir_creation_if_not_exist(self, message: str, path: str) -> None:
-        if not os.path.exists(path):
+    def prompt_dir_creation_if_not_exist(self, message: str, path: Path) -> None:
+        if not path.exists():
             if self.y_or_n(f"{message} {path} does not exist; create?"):
                 try:
-                    os.makedirs(path)
+                    path.mkdir(parents=True, exist_ok=True) # Use Path.mkdir
                     print(f"Directory [magenta]{path}[/magenta] created.")
                 except Exception as e:
                     raise ConfigError(f"Error creating directory [magenta]{path}[/magenta]: {e}")
@@ -90,20 +92,20 @@ class AppConfig:
     def initialize_config(self):
         config = self.load_config()
         project_base_dir = self.find_git_base_path()
-        self.prompt_dir_creation_if_not_exist("Project base dir", project_base_dir)
+        self.prompt_dir_creation_if_not_exist("Project base dir", Path(project_base_dir))
 
         config.setdefault('logs_dir_name', 'logs')
         config.setdefault('exp_dir_name', 'exp')
         config.setdefault('tmp_dir_name', 'tmp')
 
-        self.logs_dir = os.path.join(project_base_dir, config["logs_dir_name"])
-        self.exp_dir = os.path.join(project_base_dir, config["exp_dir_name"])
-        self.tmp_dir = os.path.join(self.exp_dir, config["tmp_dir_name"])
-        self.results_dir = os.path.join(self.exp_dir, "results/promoted_logs")
+        self.logs_dir = Path(project_base_dir) / config["logs_dir_name"]
+        self.exp_dir = Path(project_base_dir) / config["exp_dir_name"]
+        self.tmp_dir = self.exp_dir / config["tmp_dir_name"]
+        self.results_dir = self.exp_dir / "results/promoted_logs"
 
         self.prompt_dir_creation_if_not_exist("Logs dir", self.logs_dir)
         self.prompt_dir_creation_if_not_exist("Experiments dir", self.exp_dir)
         self.prompt_dir_creation_if_not_exist("Tmp dir", self.tmp_dir)
 
-        self.list_all_experiments = sorted([exp for exp in os.listdir(self.logs_dir)
-                   if os.path.isdir(os.path.join(self.logs_dir, exp))])
+        self.list_all_experiments = sorted([d.name for d in self.logs_dir.iterdir()
+                   if d.is_dir()])
