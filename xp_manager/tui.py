@@ -7,11 +7,13 @@ import io
 from contextlib import redirect_stdout
 import os
 import yaml
+from .dialogs import HelpDialog
 
 class TUIApp(App):
     CSS_PATH = "main.tcss"
     BINDINGS = [
         Binding("q", "quit", "Quit"),
+        Binding("?", "show_help", "Help"),
     ]
 
 
@@ -97,6 +99,9 @@ class TUIApp(App):
 
             details_view.update(details_str)
 
+    def action_show_help(self) -> None:
+        """Show the help dialog."""
+        self.push_screen(HelpDialog())
 
     def action_quit(self) -> None:
         """Quit the application."""
@@ -116,3 +121,4 @@ if __name__ == "__main__":
         {'name': 'st_sgd_cifar100_resnet18_pretrn', 'runs': ['version_0', 'version_1']}
     ]
     tui_main(example_data, debug=False)
+
