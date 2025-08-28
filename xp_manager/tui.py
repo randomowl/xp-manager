@@ -2,8 +2,11 @@ from textual.app import App, ComposeResult
 from textual.widgets import Header, Footer, Static, Tree
 from textual.containers import Container
 from textual.binding import Binding
+from textual import on
 import io
 from contextlib import redirect_stdout
+import os
+import yaml
 
 class TUIApp(App):
     CSS_PATH = "main.tcss"
@@ -16,6 +19,7 @@ class TUIApp(App):
         super().__init__(**kwargs)
         self.experiments_data = experiments_data
         self.exit_after_load = exit_after_load
+        self.logs_dir = "logs"
 
     def compose(self) -> ComposeResult:
         """Create child widgets for the app."""
@@ -28,7 +32,7 @@ class TUIApp(App):
             details_container = Container(id="details-container")
             details_container.border_title = "Details"
             with details_container:
-                yield Static("Details", id="details-view")
+                yield Static("Select a node to see details", id="details-view")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -43,6 +47,56 @@ class TUIApp(App):
 
         if self.exit_after_load:
             self.exit()
+
+    @on(Tree.NodeHighlighted)
+    def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
+        """Called when a node in the tree is selected."""
+        details_view = self.query_one("#details-view", Static)
+        node = event.node
+
+        if node.parent is None:
+            details_view.update("Select an experiment or run to see details.")
+            return
+
+        if node.allow_expand:  # Experiment node
+            versions = [child.label.plain for child in node.children]
+            details_view.update("\n".join(versions))
+        else:  # Version node
+            exp_name = node.parent.label.plain
+            run_name_parts = node.label.plain.split(':')
+            run_name = run_name_parts[0].strip()
+            
+            hparams_path = os.path.join(self.logs_dir, exp_name, run_name, "hparams.yaml")
+            meta_path = os.path.join(self.logs_dir, exp_name, run_name, "meta.yaml")
+            
+            details_str = ""
+            
+            if os.path.exists(hparams_path):
+                with open(hparams_path, "r") as f:
+                    try:
+                        hparams_content = yaml.safe_load(f)
+                        details_str += "Hyperparameters:\n"
+                        details_str += yaml.dump(hparams_content, default_flow_style=False)
+                    except yaml.YAMLError as e:
+                        details_str += f"Error parsing hparams.yaml: {e}\n"
+            else:
+                details_str += "hparams.yaml not found.\n"
+
+            details_str += "\n"
+
+            if os.path.exists(meta_path):
+                with open(meta_path, "r") as f:
+                    try:
+                        meta_content = yaml.safe_load(f)
+                        details_str += "Metadata:\n"
+                        details_str += yaml.dump(meta_content, default_flow_style=False)
+                    except yaml.YAMLError as e:
+                        details_str += f"Error parsing meta.yaml: {e}\n"
+            else:
+                details_str += "meta.yaml not found.\n"
+
+            details_view.update(details_str)
+
 
     def action_quit(self) -> None:
         """Quit the application."""
