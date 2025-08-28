@@ -1,5 +1,5 @@
 from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, Static
+from textual.widgets import Header, Footer, Static, Tree
 from textual.containers import Container
 from textual.binding import Binding
 import io
@@ -12,9 +12,9 @@ class TUIApp(App):
     ]
 
 
-    def __init__(self, list_output: str, exit_after_load: bool = False, **kwargs):
+    def __init__(self, experiments_data: list, exit_after_load: bool = False, **kwargs):
         super().__init__(**kwargs)
-        self.list_output = list_output
+        self.experiments_data = experiments_data
         self.exit_after_load = exit_after_load
 
     def compose(self) -> ComposeResult:
@@ -24,7 +24,7 @@ class TUIApp(App):
             experiments_container = Container(id="experiments-container")
             experiments_container.border_title = "Experiments"
             with experiments_container:
-                yield Static("Experiments", id="experiments-list")
+                yield Tree("", id="experiments-tree")
             details_container = Container(id="details-container")
             details_container.border_title = "Details"
             with details_container:
@@ -33,7 +33,14 @@ class TUIApp(App):
 
     def on_mount(self) -> None:
         """Called when the app is mounted."""
-        self.query_one("#experiments-list").update(self.list_output)
+        tree = self.query_one(Tree)
+        tree.root.expand()
+        tree.root.allow_expand = False
+        for exp in self.experiments_data:
+            exp_node = tree.root.add(exp['name'])
+            for run in exp['runs']:
+                exp_node.add_leaf(run)
+
         if self.exit_after_load:
             self.exit()
 
@@ -41,9 +48,17 @@ class TUIApp(App):
         """Quit the application."""
         self.exit()
 
-def tui_main(list_output: str, debug: bool = False):
+def tui_main(experiments_data: list, debug: bool = False):
     """
     The entry point of the TUI application.
     """
-    app = TUIApp(list_output=list_output, exit_after_load=debug)
+    app = TUIApp(experiments_data=experiments_data, exit_after_load=debug)
     app.run()
+
+if __name__ == "__main__":
+    # This is for testing the TUI app directly
+    example_data = [
+        {'name': 'st_sgd_cifar10_resnet18', 'runs': ['version_0', 'version_1', 'version_2', 'version_3']},
+        {'name': 'st_sgd_cifar100_resnet18_pretrn', 'runs': ['version_0', 'version_1']}
+    ]
+    tui_main(example_data, debug=False)

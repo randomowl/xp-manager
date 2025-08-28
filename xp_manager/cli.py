@@ -301,10 +301,12 @@ def app(config: AppConfig):
     ):
         """ Launch the TUI manager."""
         config = ctx.obj
-        f = io.StringIO()
-        with redirect_stdout(f):
-            list_command(ctx, collapse=False, verbose=False, promoted=False, experiments=None)
-        output = f.getvalue()
-        tui_main(output, debug=debug)
+        try:
+            experiments = config.list_all_experiments
+            experiments_data = parse_experiments_runs(config, experiments, only_ckpt=False, list_all_runs_default=True, get_paths_p=False)
+            tui_main(experiments_data, debug=debug)
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
 
     typer_app()

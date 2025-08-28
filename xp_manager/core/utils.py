@@ -304,6 +304,26 @@ def resolve_experiment_tree(config, parsed_input, list_all_runs_default=False):
             if not_existing:
                 raise RunNotFoundError(f"The following runs could not be found: {not_existing}")
 
+            # --- NEW CODE START ---
+            detailed_runs = []
+            for run in runs:
+                run_path = os.path.join(config.logs_dir, exp_name, run)
+                meta_file_path = os.path.join(run_path, 'meta.yaml')
+                metrics_file_path = os.path.join(run_path, 'metrics.csv')
+                ckpt_file_path = os.path.join(run_path, 'checkpoints')
+                
+                run_print = run # Default to just the run name
+                if os.path.exists(meta_file_path) and os.path.exists(metrics_file_path):
+                    info = process_meta_data(meta_file_path, metrics_file_path)
+                    details = parse_details(config, info['status'],
+                                            info['duration'],
+                                            ckpt_file_path,
+                                            info['created'])
+                    run_print = run + details
+                detailed_runs.append(run_print)
+            runs = detailed_runs # Replace run names with detailed strings
+            # --- NEW CODE END ---
+
         resolved_tree.append({'name': exp_name, 'runs': runs})
 
     return resolved_tree

@@ -89,3 +89,7 @@ This task focuses on breaking down the complex `parse_experiments_runs` function
 
 ## [x] 5. Implement TUI debug mode
   - [x] 5.1. Add `--debug` flag to `manager` command to exit after loading.
+
+## [x] 6. Refactor TUI to use a Tree widget
+  - [x] 6.1. Modify `cli.py` to pass structured experiment data to the TUI.
+  - [x] 6.2. Modify `tui.py` to use a `Tree` widget to display experiments and runs.
