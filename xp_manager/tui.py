@@ -9,6 +9,7 @@ from contextlib import redirect_stdout
 import os
 import yaml
 from .dialogs import HelpDialog
+from rich.text import Text
 
 class ExperimentTree(Tree):
     def on_key(self, event: Key) -> None:
@@ -81,33 +82,37 @@ class TUIApp(App):
             hparams_path = os.path.join(self.logs_dir, exp_name, run_name, "hparams.yaml")
             meta_path = os.path.join(self.logs_dir, exp_name, run_name, "meta.yaml")
             
-            details_str = ""
+            details_text = Text()
             
             if os.path.exists(hparams_path):
                 with open(hparams_path, "r") as f:
                     try:
                         hparams_content = yaml.safe_load(f)
-                        details_str += "Hyperparameters:\n"
-                        details_str += yaml.dump(hparams_content, default_flow_style=False)
+                        details_text.append("Hyperparameters\n", style="bold magenta")
+                        for key, value in hparams_content.items():
+                            details_text.append(f"  {key}: ", style="bold cyan")
+                            details_text.append(f"{value}\n", style="white")
                     except yaml.YAMLError as e:
-                        details_str += f"Error parsing hparams.yaml: {e}\n"
+                        details_text.append(f"Error parsing hparams.yaml: {e}\n", style="bold red")
             else:
-                details_str += "hparams.yaml not found.\n"
+                details_text.append("hparams.yaml not found.\n", style="bold red")
 
-            details_str += "\n"
+            details_text.append("\n")
 
             if os.path.exists(meta_path):
                 with open(meta_path, "r") as f:
                     try:
                         meta_content = yaml.safe_load(f)
-                        details_str += "Metadata:\n"
-                        details_str += yaml.dump(meta_content, default_flow_style=False)
+                        details_text.append("Metadata\n", style="bold magenta")
+                        for key, value in meta_content.items():
+                            details_text.append(f"  {key}: ", style="bold cyan")
+                            details_text.append(f"{value}\n", style="white")
                     except yaml.YAMLError as e:
-                        details_str += f"Error parsing meta.yaml: {e}\n"
+                        details_text.append(f"Error parsing meta.yaml: {e}\n", style="bold red")
             else:
-                details_str += "meta.yaml not found.\n"
+                details_text.append("meta.yaml not found.\n", style="bold red")
 
-            details_view.update(details_str)
+            details_view.update(details_text)
 
     def action_toggle_collapse(self) -> None:
         """Toggle the collapse state of the currently selected node."""
