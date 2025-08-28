@@ -61,29 +61,29 @@ This task aims to replace the rigid `shell_error` function with a more robust an
   - [x] 3.4. **Remove or deprecate the `shell_error` function**:
     - Once all calls to `shell_error` have been replaced by exception raising and handling, remove the `shell_error` function or mark it for deprecation.
 
-## [ ] 4. Decompose and Simplify `parse_experiments_runs`
+## [x] 4. Decompose and Simplify `parse_experiments_runs`
 This task focuses on breaking down the complex `parse_experiments_runs` function into smaller, single-responsibility functions to improve clarity, maintainability, and testability.
 
-  - [ ] 4.1. **Create `parse_experiment_input(input_list: List[str]) -> List[Dict[str, Any]]`**:
+  - [x] 4.1. **Create `parse_experiment_input(input_list: List[str]) -> List[Dict[str, Any]]`**:
     - This function will take the raw list of experiment/run strings (e.g., `["exp1/1,2", "exp2"]`).
     - It will handle the initial splitting by `/` and parsing of version numbers/ranges (using `parse_version_numbers`).
     - It will also handle the regex pattern matching for experiment names (using `match_pattern`).
     - It should return a structured list of dictionaries, e.g., `[{'exp_name': 'exp_actual_name', 'runs': ['version_1', 'version_2']}, ...]`.
 
-  - [ ] 4.2. **Create `resolve_experiment_tree(parsed_input: List[Dict[str, Any]], list_all_runs_default: bool) -> List[Dict[str, Any]]`**:
+  - [x] 4.2. **Create `resolve_experiment_tree(parsed_input: List[Dict[str, Any]], list_all_runs_default: bool) -> List[Dict[str, Any]]`**:
     - This function will take the structured output from `parse_experiment_input`.
     - It will validate if the experiment and run paths actually exist on the filesystem.
     - It will handle the `list_all_runs_default` logic to populate runs if not specified.
     - It should return the `tree` structure as currently returned by `parse_experiments_runs`.
     - This function should raise appropriate custom exceptions (e.g., `ExperimentNotFoundError`, `RunNotFoundError`) if paths do not exist.
 
-  - [ ] 4.3. **Create `generate_experiment_paths(resolved_tree: List[Dict[str, Any]], only_ckpt: bool) -> List[str]`**:
+  - [x] 4.3. **Create `generate_experiment_paths(resolved_tree: List[Dict[str, Any]], only_ckpt: bool) -> List[str]`**:
     - This function will take the `tree` structure from `resolve_experiment_tree`.
     - It will generate the absolute file paths for deletion or promotion based on the `only_ckpt` flag.
     - It should return the `paths` list as currently returned by `parse_experiments_runs`.
     - This function should raise an exception if `only_ckpt` is true but no checkpoints are found.
 
-  - [ ] 4.4. **Update `ls`, `del`, `promote` commands**:
+  - [x] 4.4. **Update `ls`, `del`, `promote` commands**:
     - Modify `list_command`, `del_command`, and `promote_command` to use these new, smaller functions in sequence instead of directly calling the monolithic `parse_experiments_runs`.
     - This will make the command logic clearer and easier to follow.
 

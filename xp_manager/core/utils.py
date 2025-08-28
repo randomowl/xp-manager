@@ -228,92 +228,141 @@ def y_or_n(prompt):
         else:
             return False
 
-def parse_experiments_runs(config, X, only_ckpt=False, list_all_runs_default=False, get_paths_p=True):
+def generate_experiment_paths(config, resolved_tree, only_ckpt=False):
     """
-    Parse experiments and runs given as arguments
+    Generates absolute file paths for experiments and runs.
 
-    [Args]
-    X (list): arguments of form 'experiment/run1,run2'
-    only_ckpt (bool): If true, append checkpoint to paths
+    This function takes the `tree` structure from `resolve_experiment_tree`
+    and generates the absolute file paths for deletion or promotion based on the `only_ckpt` flag.
 
-    If only integers are given for run names, 'version_' is auto-appended
+    Args:
+        config: The application configuration object.
+        resolved_tree (list): The `tree` structure from `resolve_experiment_tree`.
+        only_ckpt (bool): If true, append checkpoint to paths.
+
+    Returns:
+        list: The list of generated paths.
     """
-
-    # search for regex patterns
-    pnX = []
-    for exp in X:
-        # search for regex patterns if given
-        # if an exact experiment name is given, then just return itself
-        parts = exp.split('/', 1)  # Split by /, at most once
-        exp = parts[0]
-        runs = parts[1] if len(parts) > 1 else []
-        
-        # search only exp name, all exps that match the pattern
-        exps = match_pattern(exp, config.list_all_experiments)
-        # import pdb; pdb.set_trace()
-        # rejoin each exp in exps to the given run string
-        expruns = ['/'.join([ex,runs]) for ex in exps] if len(parts) > 1 else exps
-        pnX.extend(expruns)
-    X = pnX
-
-    tree = []
     paths = []
-    for exp in X:
-        parts = exp.split('/', 1)  # Split by /, at most once
-        exp = parts[0]
-        # runs = parts[1].split(',') if len(parts) > 1 else []
-        runs = parse_version_numbers(parts[1]) if len(parts) > 1 else []
-        
-        # if run is just a number, append 'version_' 
-        runs = ['version_' + r if r.isdigit() else r for r in runs]
+    for item in resolved_tree:
+        exp_name = item['name']
+        runs = item['runs']
 
-        exp_path = os.path.join(config.logs_dir, exp)
-        # check if experiment correspond to real paths
+        if runs:
+            for run in runs:
+                if only_ckpt:
+                    ckpt_path = os.path.join(config.logs_dir, exp_name, run, "checkpoints")
+                    if os.path.exists(ckpt_path):
+                        paths.append(ckpt_path)
+                else:
+                    paths.append(os.path.join(config.logs_dir, exp_name, run))
+        else:
+            if only_ckpt:
+                ckpt_paths = [os.path.join(config.logs_dir, exp_name, run, "checkpoints")
+                              for run in os.listdir(os.path.join(config.logs_dir, exp_name))
+                              if os.path.exists(os.path.join(config.logs_dir, exp_name, run, "checkpoints"))]
+                if ckpt_paths:
+                    paths.extend(ckpt_paths)
+            else:
+                paths.append(os.path.join(config.logs_dir, exp_name))
+
+    if only_ckpt and not paths:
+        raise FileNotFoundError('The experiment(s) have no checkpoints to be removed')
+
+    return paths
+
+def resolve_experiment_tree(config, parsed_input, list_all_runs_default=False):
+    """
+    Resolves the experiment tree by validating paths and populating runs.
+
+    This function takes the structured output from `parse_experiment_input`,
+    validates if the experiment and run paths actually exist on the filesystem,
+    and handles the `list_all_runs_default` logic to populate runs if not specified.
+
+    Args:
+        config: The application configuration object.
+        parsed_input (list): The structured output from `parse_experiment_input`.
+        list_all_runs_default (bool): Whether to list all runs if none are specified.
+
+    Returns:
+        list: The resolved `tree` structure.
+    """
+    resolved_tree = []
+    for item in parsed_input:
+        exp_name = item['exp_name']
+        runs = item['runs']
+        exp_path = os.path.join(config.logs_dir, exp_name)
+
         if not os.path.exists(exp_path):
-            raise ExperimentNotFoundError(f"The following experiment could not be found:[dark_orange] {exp} [/dark_orange]")
-            
+            raise ExperimentNotFoundError(f"The following experiment could not be found: [dark_orange]{exp_name}[/dark_orange]")
+
         if list_all_runs_default and not runs:
-            runs = sorted([run for run in os.listdir(exp_path)
-                       if os.path.isdir(os.path.join(exp_path, run))])
-            
-        # check if runs are real paths
+            runs = sorted([run for run in os.listdir(exp_path) if os.path.isdir(os.path.join(exp_path, run))])
+
         if runs:
             not_existing = [run for run in runs if not os.path.exists(os.path.join(exp_path, run))]
             if not_existing:
                 raise RunNotFoundError(f"The following runs could not be found: {not_existing}")
 
-        tree.append({'name':exp, 'runs':runs})
+        resolved_tree.append({'name': exp_name, 'runs': runs})
 
-        if get_paths_p:
-        # if runs have been given, calculate each run path
-            if runs:
-                for run in runs:
-                    if only_ckpt:
-                        ckpt_path = os.path.join(config.logs_dir, exp, run, "checkpoints")
-                        if os.path.exists(ckpt_path):
-                            paths.append(ckpt_path)
-                    else:
-                        paths.append(os.path.join(config.logs_dir, exp, run))
-            # else delete whole experiment
-            else:
-                if only_ckpt:
-                    # check all runs of this exp and set only the checkpoints folder to be deleted, leaving the run intact
-                    ckpt_paths = [os.path.join(config.logs_dir, exp, run, "checkpoints")
-                                  for run in os.listdir(os.path.join(config.logs_dir, exp))
-                                  if os.path.exists(os.path.join(config.logs_dir, exp, run, "checkpoints"))]
+    return resolved_tree
 
-                    if ckpt_paths: # if not empty
-                        paths.extend(ckpt_paths)
-                else:
-                   paths.append(os.path.join(config.logs_dir, exp))
+def parse_experiment_input(config, input_list):
+    """
+    Parses the raw list of experiment/run strings.
 
-    
+    This function takes the raw list of experiment/run strings (e.g., ["exp1/1,2", "exp2"]),
+    handles the initial splitting by '/' and parsing of version numbers/ranges,
+    and handles regex pattern matching for experiment names.
+
+    Args:
+        config: The application configuration object.
+        input_list (list): The raw list of experiment/run strings.
+
+    Returns:
+        list: A structured list of dictionaries, e.g.,
+              `[{'exp_name': 'exp_actual_name', 'runs': ['version_1', 'version_2']}, ...]`
+    """
+    parsed_input = []
+    for item in input_list:
+        parts = item.split('/', 1)
+        exp_pattern = parts[0]
+        runs_str = parts[1] if len(parts) > 1 else ''
+
+        matched_exps = match_pattern(exp_pattern, config.list_all_experiments)
+        if not matched_exps:
+            raise ExperimentNotFoundError(f"No experiments found matching pattern: {exp_pattern}")
+
+        for exp_name in matched_exps:
+            runs = parse_version_numbers(runs_str) if runs_str else []
+            runs = ['version_' + r if r.isdigit() else r for r in runs]
+            parsed_input.append({'exp_name': exp_name, 'runs': runs})
+            
+    return parsed_input
+
+
+def parse_experiments_runs(config, X, only_ckpt=False, list_all_runs_default=False, get_paths_p=True):
+    """
+    Parse experiments and runs given as arguments, orchestrating the new modular functions.
+
+    [Args]
+    X (list): arguments of form 'experiment/run1,run2'
+    only_ckpt (bool): If true, append checkpoint to paths
+    list_all_runs_default (bool): If true, list all runs if not specified
+    get_paths_p (bool): If true, return paths, otherwise just the tree
+
+    [Returns]
+    (tree, paths) or tree
+    """
+    parsed_input = parse_experiment_input(config, X)
+    resolved_tree = resolve_experiment_tree(config, parsed_input, list_all_runs_default)
+
     if get_paths_p:
-        if only_ckpt and not paths: # if paths is empty
-            raise FileNotFoundError('The experiment(s) have no checkpoints to be removed')
-        return tree, paths
+        paths = generate_experiment_paths(config, resolved_tree, only_ckpt)
+        return resolved_tree, paths
     else:
-        return tree
+        return resolved_tree
 
 def promote_paths(config, paths):
     """ Promotes experiment runs
