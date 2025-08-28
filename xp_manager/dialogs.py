@@ -43,6 +43,8 @@ class HelpDialog(ModalScreen):
         key_bindings = {
             "q": ("Quit", "Quit the application."),
             "?": ("Help", "Show this help dialog."),
+            "tab": ("Toggle Collapse", "Toggle the collapse state of the experiment at point."),
+            "shift+tab": ("Toggle Collapse All", "Toggle the collapse state of all experiments."),
         }
 
         for key, (action, description) in key_bindings.items():

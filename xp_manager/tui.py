@@ -3,11 +3,21 @@ from textual.widgets import Header, Footer, Static, Tree
 from textual.containers import Container
 from textual.binding import Binding
 from textual import on
+from textual.events import Key
 import io
 from contextlib import redirect_stdout
 import os
 import yaml
 from .dialogs import HelpDialog
+
+class ExperimentTree(Tree):
+    def on_key(self, event: Key) -> None:
+        if event.key == "tab":
+            self.app.action_toggle_collapse()
+            event.prevent_default()
+        elif event.key == "shift+tab":
+            self.app.action_toggle_collapse_all()
+            event.prevent_default()
 
 class TUIApp(App):
     CSS_PATH = "main.tcss"
@@ -30,7 +40,7 @@ class TUIApp(App):
             experiments_container = Container(id="experiments-container")
             experiments_container.border_title = "Experiments"
             with experiments_container:
-                yield Tree("", id="experiments-tree")
+                yield ExperimentTree("", id="experiments-tree")
             details_container = Container(id="details-container")
             details_container.border_title = "Details"
             with details_container:
@@ -39,7 +49,7 @@ class TUIApp(App):
 
     def on_mount(self) -> None:
         """Called when the app is mounted."""
-        tree = self.query_one(Tree)
+        tree = self.query_one(ExperimentTree)
         tree.root.expand()
         tree.root.allow_expand = False
         for exp in self.experiments_data:
@@ -98,6 +108,19 @@ class TUIApp(App):
                 details_str += "meta.yaml not found.\n"
 
             details_view.update(details_str)
+
+    def action_toggle_collapse(self) -> None:
+        """Toggle the collapse state of the currently selected node."""
+        tree = self.query_one(ExperimentTree)
+        node = tree.cursor_node
+        if node.allow_expand:
+            node.toggle()
+
+    def action_toggle_collapse_all(self) -> None:
+        """Toggle the collapse state of all nodes."""
+        tree = self.query_one(ExperimentTree)
+        for node in tree.root.children:
+            node.toggle()
 
     def action_show_help(self) -> None:
         """Show the help dialog."""
