@@ -12,6 +12,18 @@ from xp_manager.core.data_models import Experiment, Run
 from xp_manager.config import AppConfig # Assuming AppConfig might be needed for icons/paths if not passed via Run/Experiment
 from rapidfuzz import fuzz
 
+class Placeholder(Static):
+    """A placeholder widget for content not yet implemented."""
+    def on_mount(self) -> None:
+        self.update("Placeholder for Plots")
+
+class Plots(Container):
+    """A container to display plots."""
+    def compose(self) -> ComposeResult:
+        yield Header()
+        yield Footer()
+        yield Placeholder()
+
 class ExperimentTree(Tree):
     def on_key(self, event: Key) -> None:
         if event.key == "tab":
@@ -29,6 +41,7 @@ class TUIApp(App):
         Binding("/", "search", "Search"),
         Binding("r", "reset_tree", "Reset"),
         Binding("m", "mark_node", "Mark"),
+        Binding("p", "toggle_plots", "Plots"),
     ]
 
     _search_active = reactive(False)
@@ -48,10 +61,14 @@ class TUIApp(App):
             experiments_container.border_title = "Experiments"
             with experiments_container:
                 yield ExperimentTree("", id="experiments-tree")
-            details_container = Container(id="details-container")
-            details_container.border_title = "Details"
-            with details_container:
+            self.details_container = Container(id="details-container")
+            self.details_container.border_title = "Details"
+            with self.details_container:
                 yield Static("Select a node to see details", id="details-view")
+            self.plots_container = Container(id="plots-container", classes="hidden")
+            self.plots_container.border_title = "Plots"
+            with self.plots_container:
+                yield Placeholder()
         yield Footer(show_command_palette=False)
         search_bar_container = Container(
             Label("Search:"),
@@ -317,6 +334,15 @@ class TUIApp(App):
         
         # Optionally move to the next node after marking
         tree.action_cursor_down()
+
+    def action_toggle_plots(self) -> None:
+        """Toggle the visibility of the details and plots containers."""
+        if self.details_container.styles.display == "block":
+            self.details_container.styles.display = "none"
+            self.plots_container.styles.display = "block"
+        else:
+            self.details_container.styles.display = "block"
+            self.plots_container.styles.display = "none"
 
 def tui_main(experiments_data: List[Experiment], debug: bool = False):
     """

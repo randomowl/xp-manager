@@ -17,6 +17,16 @@
     border: solid white;
 }
 
+#plots-container {
+    width: 1fr;
+    height: 100%;
+    border: solid white;
+}
+
+.hidden {
+    display: none;
+}
+
 .search-bar-container {
     layout: horizontal;
     height: 1;
