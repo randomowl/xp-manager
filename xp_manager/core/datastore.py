@@ -262,17 +262,35 @@ def _resolve_experiment_tree_and_populate_runs(
             meta_data = _process_meta_data(meta_file_path, metrics_file_path)
             hparams_data = _load_yaml_file(hparams_file_path)
 
+            # Calculate details_str before creating the Run object
+            # Temporarily create a Run object to pass to _parse_run_details_string
+            # This is a bit of a hack, but necessary because _parse_run_details_string expects a Run object
+            # A better long-term solution would be to refactor _parse_run_details_string
+            # to accept individual components instead of a Run object.
+            temp_run_for_details = Run(
+                name=run_name,
+                path=run_path,
+                status=meta_data.get('status', 'unknown'),
+                duration=meta_data.get('duration', 'N/A'),
+                created=meta_data.get('created', 'N/A'),
+                checkpoint_info="", # This will be re-calculated inside _parse_run_details_string
+                hyperparameters=hparams_data,
+                metadata=meta_data,
+                details_str="" # Placeholder, will be overwritten
+            )
+            calculated_details_str = _parse_run_details_string(config, temp_run_for_details)
+
             run_obj = Run(
                 name=run_name,
                 path=run_path,
                 status=meta_data.get('status', 'unknown'),
                 duration=meta_data.get('duration', 'N/A'),
                 created=meta_data.get('created', 'N/A'),
-                checkpoint_info="", # Will be populated by _parse_run_details_string
+                checkpoint_info="", # This is now handled by calculated_details_str
                 hyperparameters=hparams_data,
-                metadata=meta_data
+                metadata=meta_data,
+                details_str=calculated_details_str # Pass the calculated string directly
             )
-            run_obj.details_str = _parse_run_details_string(config, run_obj)
             populated_runs.append(run_obj)
 
         resolved_experiments.append(Experiment(name=exp_name, path=exp_path, runs=populated_runs))

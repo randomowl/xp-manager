@@ -7,7 +7,8 @@ setup(
     install_requires=[
         "typer",
         "textual",
-        "trash-cli"
+        "trash-cli",
+        "rapidfuzz"
     ],
     description='XP Experiment Manager',
     long_description=open('README.md').read(),
@@ -15,7 +16,7 @@ setup(
     entry_points={
         'console_scripts': [
             'xp = xp_manager.main:run_cli',
-            'xpm = xp_manager.main:tui_main',
+            'xpm = xp_manager.tui:tui_main',
         ],
     },
 )

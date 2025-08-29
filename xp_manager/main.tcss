@@ -16,3 +16,25 @@
     height: 100%;
     border: solid white;
 }
+
+.search-bar-container {
+    layout: horizontal;
+    height: 1;
+    width: 100%;
+    padding: 0 1;
+    background: $panel;
+    border: none;
+}
+
+.search-bar-container Label {
+    width: auto;
+    margin-right: 1;
+    align: left middle;
+}
+
+.search-bar-container Input {
+    width: 1fr;
+    border: none;
+    background: $panel;
+    padding: 0 1;
+}
