@@ -123,6 +123,13 @@ class TUIApp(App):
         else:
             details_view.update("Select an experiment or run to see details.")
 
+    def _set_node_marked_style(self, node, is_marked: bool) -> None:
+        """Applies or removes the marked style from a tree node."""
+        if is_marked:
+            node.label = Text(node.label.plain, style="bold #A7F28D on #1E1E1E")
+        else:
+            node.label = Text(node.label.plain, style="")
+
     def action_toggle_collapse(self) -> None:
         """Toggle the collapse state of the currently selected node."""
         tree = self.query_one(ExperimentTree)
@@ -131,10 +138,24 @@ class TUIApp(App):
             node.toggle()
 
     def action_toggle_collapse_all(self) -> None:
-        """Toggle the collapse state of all nodes."""
+        """Expands all nodes if most are collapsed, or collapses all nodes if most are expanded."""
         tree = self.query_one(ExperimentTree)
-        for node in tree.root.children:
-            node.toggle()
+        top_level_nodes = tree.root.children
+        
+        if not top_level_nodes:
+            return # No nodes to toggle
+
+        expanded_count = sum(1 for node in top_level_nodes if node.is_expanded)
+        total_nodes = len(top_level_nodes)
+
+        if expanded_count > total_nodes / 2: # If most are expanded, collapse all
+            for node in top_level_nodes:
+                if node.is_expanded:
+                    node.toggle()
+        else: # If most are collapsed (or equal), expand all
+            for node in top_level_nodes:
+                if not node.is_expanded:
+                    node.toggle()
 
     def action_show_help(self) -> None:
         """Show the help dialog."""
@@ -226,22 +247,76 @@ class TUIApp(App):
         self._update_tree(self._original_experiments_data)
 
     def action_mark_node(self) -> None:
-        """Marks or unmarks the currently selected node in the tree."""
+        """Marks or unmarks the currently selected node in the tree, handling experiment-run relationships."""
         tree = self.query_one(ExperimentTree)
         node = tree.cursor_node
-        if node and node.data: # Ensure a node is selected and has data
-            node_data = node.data
-            if node_data in self._marked_nodes:
+        if not node or not node.data:
+            return
+
+        node_data = node.data
+
+        if isinstance(node_data, Experiment):
+            # Marking/unmarking an Experiment node
+            is_marked = node_data in self._marked_nodes
+            if is_marked:
+                # Unmark Experiment and all its Runs
                 self._marked_nodes.remove(node_data)
-                # Reset style
-                node.label = Text(node.label.plain, style="")
+                self._set_node_marked_style(node, False)
+                for run in node_data.runs:
+                    if run in self._marked_nodes:
+                        self._marked_nodes.remove(run)
+                        # Find the run's TreeNode and unmark it visually
+                        for child_node in node.children:
+                            if child_node.data == run:
+                                self._set_node_marked_style(child_node, False)
+                                break
             else:
+                # Mark Experiment and all its Runs
                 self._marked_nodes.add(node_data)
-                # Apply highlight style
-                node.label = Text(node.label.plain, style="bold #A7F28D on #1E1E1E")
-            
-            # Optionally move to the next node after marking
-            tree.action_cursor_down()
+                self._set_node_marked_style(node, True)
+                for run in node_data.runs:
+                    if run not in self._marked_nodes:
+                        self._marked_nodes.add(run)
+                        # Find the run's TreeNode and mark it visually
+                        for child_node in node.children:
+                            if child_node.data == run:
+                                self._set_node_marked_style(child_node, True)
+                                break
+        elif isinstance(node_data, Run):
+            # Marking/unmarking a Run node
+            is_marked = node_data in self._marked_nodes
+            if is_marked:
+                # Unmark Run
+                self._marked_nodes.remove(node_data)
+                self._set_node_marked_style(node, False)
+                # Check if parent Experiment should be unmarked
+                parent_exp_node = node.parent
+                if parent_exp_node and isinstance(parent_exp_node.data, Experiment):
+                    parent_exp_data = parent_exp_node.data
+                    if parent_exp_data in self._marked_nodes:
+                        # Check if all runs of this experiment are now unmarked
+                        all_runs_unmarked = True
+                        for run in parent_exp_data.runs:
+                            if run in self._marked_nodes:
+                                all_runs_unmarked = False
+                                break
+                        if all_runs_unmarked:
+                            self._marked_nodes.remove(parent_exp_data)
+                            self._set_node_marked_style(parent_exp_node, False)
+            else:
+                # Mark Run
+                self._marked_nodes.add(node_data)
+                self._set_node_marked_style(node, True)
+                # Ensure parent Experiment is marked if any run is marked
+                parent_exp_node = node.parent
+                if parent_exp_node and isinstance(parent_exp_node.data, Experiment):
+                    parent_exp_data = parent_exp_node.data
+                    if parent_exp_data not in self._marked_nodes:
+                        self._marked_nodes.add(parent_exp_data)
+                        self._set_node_marked_style(parent_exp_node, True)
+        
+        # Optionally move to the next node after marking
+        tree.action_cursor_down()
 
 def tui_main(experiments_data: List[Experiment], debug: bool = False):
     """
