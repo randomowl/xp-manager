@@ -1,3 +1,5 @@
+import csv
+from pathlib import Path
 from textual.app import App, ComposeResult
 from textual.widgets import Header, Footer, Static, Tree, Input, Label
 from textual.containers import Container
@@ -11,18 +13,7 @@ from rich.text import Text
 from xp_manager.core.data_models import Experiment, Run
 from xp_manager.config import AppConfig # Assuming AppConfig might be needed for icons/paths if not passed via Run/Experiment
 from rapidfuzz import fuzz
-
-class Placeholder(Static):
-    """A placeholder widget for content not yet implemented."""
-    def on_mount(self) -> None:
-        self.update("Placeholder for Plots")
-
-class Plots(Container):
-    """A container to display plots."""
-    def compose(self) -> ComposeResult:
-        yield Header()
-        yield Footer()
-        yield Placeholder()
+from .plots import ExperimentPlot
 
 class ExperimentTree(Tree):
     def on_key(self, event: Key) -> None:
@@ -42,6 +33,8 @@ class TUIApp(App):
         Binding("r", "reset_tree", "Reset"),
         Binding("m", "mark_node", "Mark"),
         Binding("p", "toggle_plots", "Plots"),
+        Binding("left", "previous_metric", "Prev Metric"),
+        Binding("right", "next_metric", "Next Metric"),
     ]
 
     _search_active = reactive(False)
@@ -68,7 +61,7 @@ class TUIApp(App):
             self.plots_container = Container(id="plots-container", classes="hidden")
             self.plots_container.border_title = "Plots"
             with self.plots_container:
-                yield Placeholder()
+                yield ExperimentPlot("Metric", id="experiment-plot")
         yield Footer(show_command_palette=False)
         search_bar_container = Container(
             Label("Search:"),
@@ -137,6 +130,19 @@ class TUIApp(App):
                 details_text.append("  No metadata found.\n", style="red")
 
             details_view.update(details_text)
+
+            # Load and plot metrics
+            metrics_file = Path(node_data.path) / "metrics.csv"
+            if metrics_file.exists():
+                with open(metrics_file, "r") as f:
+                    reader = csv.DictReader(f)
+                    # Convert empty strings to None
+                    data = [{k: (v if v != "" else None) for k, v in row.items()} for row in reader]
+                plot = self.query_one("#experiment-plot", ExperimentPlot)
+                plot.set_data(data)
+                if data:
+                    self._metrics = list(data[0].keys())[2:] # Exclude epoch and step
+                    self._current_metric_index = 0
         else:
             details_view.update("Select an experiment or run to see details.")
 
