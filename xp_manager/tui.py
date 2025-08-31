@@ -33,8 +33,6 @@ class TUIApp(App):
         Binding("r", "reset_tree", "Reset"),
         Binding("m", "mark_node", "Mark"),
         Binding("p", "toggle_plots", "Plots"),
-        Binding("left", "previous_metric", "Prev Metric"),
-        Binding("right", "next_metric", "Next Metric"),
     ]
 
     _search_active = reactive(False)
@@ -61,7 +59,7 @@ class TUIApp(App):
             self.plots_container = Container(id="plots-container", classes="hidden")
             self.plots_container.border_title = "Plots"
             with self.plots_container:
-                yield ExperimentPlot("Metric", id="experiment-plot")
+                pass
         yield Footer(show_command_palette=False)
         search_bar_container = Container(
             Label("Search:"),
@@ -102,12 +100,35 @@ class TUIApp(App):
 
         node_data = node.data
 
+        # Clear previous plots
+        self.plots_container.remove_children()
+
         if isinstance(node_data, Experiment):  # Experiment node
             details_text = Text()
             details_text.append(f"Experiment: {node_data.name}\n", style="bold green")
             details_text.append(f"Path: {node_data.path}\n", style="cyan")
             details_text.append(f"Runs: {len(node_data.runs)}\n", style="cyan")
             details_view.update(details_text)
+
+            all_runs_data = []
+            all_metrics = set()
+            for run in node_data.runs:
+                metrics_file = Path(run.path) / "metrics.csv"
+                if metrics_file.exists():
+                    with open(metrics_file, "r") as f:
+                        reader = csv.DictReader(f)
+                        data = [{k: (v if v != "" else None) for k, v in row.items()} for row in reader]
+                        if data:
+                            all_runs_data.append((run.name, data))
+                            all_metrics.update(list(data[0].keys())[2:])
+
+            for metric in sorted(list(all_metrics)):
+                plot = ExperimentPlot(metric)
+                plot.styles.height = "50%"
+                plot.set_data(all_runs_data)
+                plot.update(metric)
+                self.plots_container.mount(plot)
+
         elif isinstance(node_data, Run):  # Run node
             details_text = Text()
 
@@ -138,11 +159,15 @@ class TUIApp(App):
                     reader = csv.DictReader(f)
                     # Convert empty strings to None
                     data = [{k: (v if v != "" else None) for k, v in row.items()} for row in reader]
-                plot = self.query_one("#experiment-plot", ExperimentPlot)
-                plot.set_data(data)
+                
                 if data:
-                    self._metrics = list(data[0].keys())[2:] # Exclude epoch and step
-                    self._current_metric_index = 0
+                    metrics = list(data[0].keys())[2:] # Exclude epoch and step
+                    for metric in metrics:
+                        plot = ExperimentPlot(metric)
+                        plot.styles.height = "50%"
+                        plot.set_data([(node_data.name, data)])
+                        plot.update(metric)
+                        self.plots_container.mount(plot)
         else:
             details_view.update("Select an experiment or run to see details.")
 

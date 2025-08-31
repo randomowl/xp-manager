@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 from textual.reactive import var
 from textual_plotext import PlotextPlot
-
+from typing import List, Dict, Tuple
 
 class ExperimentPlot(PlotextPlot):
     """A widget for plotting experiment data."""
@@ -34,9 +34,7 @@ class ExperimentPlot(PlotextPlot):
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
         self._title = title
         self._unit = ""
-        self._all_data: list[dict] = []
-        self._x_axis: list[float] = []
-        self._y_axis: list[float] = []
+        self._all_data: List[Tuple[str, List[Dict]]] = []
         self.watch(self.app, "theme", lambda: self.call_after_refresh(self.replot))
 
     def on_mount(self) -> None:
@@ -48,19 +46,30 @@ class ExperimentPlot(PlotextPlot):
         """Redraw the plot."""
         self.plt.clear_data()
         self.plt.ylabel(self._unit)
-        self.plt.plot(self._x_axis, self._y_axis, marker=self.marker)
+        for label, data in self._all_data:
+            x_axis = []
+            y_axis = []
+            for row in data:
+                if row.get(self._unit) is not None:
+                    try:
+                        x_axis.append(float(row["step"]))
+                        y_axis.append(float(row[self._unit]))
+                    except (ValueError, TypeError):
+                        continue # Skip rows with non-numeric data
+            self.plt.plot(x_axis, y_axis, label=label, marker=self.marker)
         self.refresh()
 
-    def set_data(self, data: list[dict]) -> None:
+    def set_data(self, data: List[Tuple[str, List[Dict]]]) -> None:
         """Set the data for the plot.
 
         Args:
-            data: The data for the plot.
+            data: A list of tuples, where each tuple is (label, data).
         """
         self._all_data = data
         if self._all_data:
             # Plot the first available metric by default
-            self.update(list(self._all_data[0].keys())[2])
+            first_metric = list(self._all_data[0][1][0].keys())[2]
+            self.update(first_metric)
 
     def update(self, metric: str) -> None:
         """Update the data for the plot.
@@ -68,17 +77,6 @@ class ExperimentPlot(PlotextPlot):
         Args:
             metric: The name of the metric to plot.
         """
-        if self._all_data:
-            self._unit = metric
-            self._x_axis = []
-            self._y_axis = []
-            for row in self._all_data:
-                if row.get(metric) is not None:
-                    try:
-                        self._x_axis.append(float(row["step"]))
-                        self._y_axis.append(float(row[metric]))
-                    except (ValueError, TypeError):
-                        continue # Skip rows with non-numeric data
-
-            self.plt.title(f"{self._title}: {metric}")
-            self.replot()
+        self._unit = metric
+        self.plt.title(f"{self._title}: {metric}")
+        self.replot()
