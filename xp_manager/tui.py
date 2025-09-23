@@ -33,7 +33,7 @@ class TUIApp(App):
         Binding("/", "search", "Search"),
         Binding("r", "reset_tree", "Reset"),
         Binding("m", "mark_node", "Mark"),
-        Binding("p", "toggle_plots", "Plots"),
+        Binding("t", "toggle_plots", "Toggle View"),
         Binding("left", "previous_page", "Prev Page", show=False),
         Binding("right", "next_page", "Next Page", show=False),
     ]
