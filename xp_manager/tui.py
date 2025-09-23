@@ -14,6 +14,7 @@ from xp_manager.core.data_models import Experiment, Run
 from xp_manager.config import AppConfig # Assuming AppConfig might be needed for icons/paths if not passed via Run/Experiment
 from rapidfuzz import fuzz
 from .plots import ExperimentPlot
+from .containers import PlotsContainer
 
 class ExperimentTree(Tree):
     def on_key(self, event: Key) -> None:
@@ -33,6 +34,8 @@ class TUIApp(App):
         Binding("r", "reset_tree", "Reset"),
         Binding("m", "mark_node", "Mark"),
         Binding("p", "toggle_plots", "Plots"),
+        Binding("left", "previous_page", "Prev Page", show=False),
+        Binding("right", "next_page", "Next Page", show=False),
     ]
 
     _search_active = reactive(False)
@@ -56,7 +59,7 @@ class TUIApp(App):
             self.details_container.border_title = "Details"
             with self.details_container:
                 yield Static("Select a node to see details", id="details-view")
-            self.plots_container = Container(id="plots-container", classes="hidden")
+            self.plots_container = PlotsContainer(id="plots-container", classes="hidden")
             self.plots_container.border_title = "Plots"
             with self.plots_container:
                 pass
@@ -96,12 +99,10 @@ class TUIApp(App):
     def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
         """Called when a node in the tree is selected."""
         details_view = self.query_one("#details-view", Static)
+        plots_container = self.query_one(PlotsContainer)
         node = event.node
 
         node_data = node.data
-
-        # Clear previous plots
-        self.plots_container.remove_children()
 
         if isinstance(node_data, Experiment):  # Experiment node
             details_text = Text()
@@ -121,13 +122,9 @@ class TUIApp(App):
                         if data:
                             all_runs_data.append((run.name, data))
                             all_metrics.update(list(data[0].keys())[2:])
-
-            for metric in sorted(list(all_metrics)):
-                plot = ExperimentPlot(metric)
-                plot.styles.height = "50%"
-                plot.set_data(all_runs_data)
-                plot.update(metric)
-                self.plots_container.mount(plot)
+            
+            plots_container.set_data(all_runs_data, sorted(list(all_metrics)))
+            plots_container.render_page()
 
         elif isinstance(node_data, Run):  # Run node
             details_text = Text()
@@ -162,14 +159,18 @@ class TUIApp(App):
                 
                 if data:
                     metrics = list(data[0].keys())[2:] # Exclude epoch and step
-                    for metric in metrics:
-                        plot = ExperimentPlot(metric)
-                        plot.styles.height = "50%"
-                        plot.set_data([(node_data.name, data)])
-                        plot.update(metric)
-                        self.plots_container.mount(plot)
+                    plots_container.set_data([(node_data.name, data)], metrics)
+                    plots_container.render_page()
+                else:
+                    plots_container.set_data([], [])
+                    plots_container.render_page()
+            else:
+                plots_container.set_data([], [])
+                plots_container.render_page()
         else:
             details_view.update("Select an experiment or run to see details.")
+            plots_container.set_data([], [])
+            plots_container.render_page()
 
     def _set_node_marked_style(self, node, is_marked: bool) -> None:
         """Applies or removes the marked style from a tree node."""
@@ -374,6 +375,15 @@ class TUIApp(App):
         else:
             self.details_container.styles.display = "block"
             self.plots_container.styles.display = "none"
+
+    def action_previous_page(self) -> None:
+        """Go to the previous plot page."""
+        self.query_one(PlotsContainer).previous_page()
+
+    def action_next_page(self) -> None:
+        """Go to the next plot page."""
+        self.query_one(PlotsContainer).next_page()
+
 
 def tui_main(experiments_data: List[Experiment], debug: bool = False):
     """

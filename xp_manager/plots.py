@@ -67,16 +67,10 @@ class ExperimentPlot(PlotextPlot):
         """
         self._all_data = data
         if self._all_data:
-            # Plot the first available metric by default
-            first_metric = list(self._all_data[0][1][0].keys())[2]
-            self.update(first_metric)
+            self.update()
 
-    def update(self, metric: str) -> None:
-        """Update the data for the plot.
-
-        Args:
-            metric: The name of the metric to plot.
-        """
-        self._unit = metric
-        self.plt.title(f"{self._title}: {metric}")
+    def update(self) -> None:
+        """Update the data for the plot."""
+        self._unit = self._title
+        self.plt.title(self._title)
         self.replot()

@@ -94,20 +94,20 @@ This task focuses on breaking down the complex `parse_experiments_runs` function
   - [x] 6.1. Modify `cli.py` to pass structured experiment data to the TUI.
   - [x] 6.2. Modify `tui.py` to use a `Tree` widget to display experiments and runs.
 
-## [ ] 7. Implement pagination for the plots container
-  - [ ] 7.1 **`xp_manager/containers.py` - `PlotsContainer` Modifications:**
-    - [ ] 7.1.1 **State Management:** Add a `current_page = reactive(0)` to the `PlotsContainer` to track the active page. Add `_plots: List[ExperimentPlot] = []` to hold all plot widgets.
-    - [ ] 7.1.2 **Data Loading:** Create a new method, `set_data(self, all_runs_data, metrics)`. This method will be responsible for creating all the `ExperimentPlot` instances and storing them in `self._plots`.
-    - [ ] 7.1.3 **Pagination Logic:**
+## [x] 7. Implement pagination for the plots container
+  - [x] 7.1 **`xp_manager/containers.py` - `PlotsContainer` Modifications:**
+    - [x] 7.1.1 **State Management:** Add a `current_page = reactive(0)` to the `PlotsContainer` to track the active page. Add `_plots: List[ExperimentPlot] = []` to hold all plot widgets.
+    - [x] 7.1.2 **Data Loading:** Create a new method, `set_data(self, all_runs_data, metrics)`. This method will be responsible for creating all the `ExperimentPlot` instances and storing them in `self._plots`.
+    - [x] 7.1.3 **Pagination Logic:**
         - Implement `render_page(self)` to clear the container and then mount only the two plots for the `current_page`.
         - Implement `next_page(self)` and `previous_page(self)` methods to increment or decrement `current_page` and then call `render_page()`. Add boundary checks to prevent going out of bounds.
         - Add a property `@property def num_pages(self)` to calculate the total number of pages.
-    - [ ] 7.1.4 **UI Feedback:** The `border_title` will be updated within `render_page` to display `f"Plots (P {self.current_page + 1}/{self.num_pages})"`.
+    - [x] 7.1.4 **UI Feedback:** The `border_title` will be updated within `render_page` to display `f"Plots (P {self.current_page + 1}/{self.num_pages})"`.
 
-  - [ ] 7.2 **`xp_manager/tui.py` - `TUIApp` Modifications:**
-    - [ ] 7.2.1 **Key Bindings:** Add `Binding("left", "previous_page", "Prev Page", show=False)` and `Binding("right", "next_page", "Next Page", show=False)` to the `BINDINGS` list in the `TUIApp` class.
-    - [ ] 7.2.2 **Action Implementation:** Add `action_previous_page(self)` and `action_next_page(self)` methods to the `TUIApp` class to act as global handlers.
-    - [ ] 7.2.3 **Integration:** In the `on_tree_node_highlighted` method, instead of creating and mounting plots directly, gather all metrics and run data, then call `self.query_one(PlotsContainer).set_data(all_runs_data, all_metrics)` and `self.query_one(PlotsContainer).render_page()` to display the initial page.
+  - [x] 7.2 **`xp_manager/tui.py` - `TUIApp` Modifications:**
+    - [x] 7.2.1 **Key Bindings:** Add `Binding("left", "previous_page", "Prev Page", show=False)` and `Binding("right", "next_page", "Next Page", show=False)` to the `BINDINGS` list in the `TUIApp` class.
+    - [x] 7.2.2 **Action Implementation:** Add `action_previous_page(self)` and `action_next_page(self)` methods to the `TUIApp` class to act as global handlers.
+    - [x] 7.2.3 **Integration:** In the `on_tree_node_highlighted` method, instead of creating and mounting plots directly, gather all metrics and run data, then call `self.query_one(PlotsContainer).set_data(all_runs_data, all_metrics)` and `self.query_one(PlotsContainer).render_page()` to display the initial page.
 
-  - [ ] 7.3 **`xp_manager/plots.py` - `ExperimentPlot` Adjustments:**
-    - [ ] 7.3.1 **Data Handling:** Ensure the `set_data` method in `ExperimentPlot` correctly handles being called multiple times by the `PlotsContainer`'s `render_page` method for each plot on the current page.
+  - [x] 7.3 **`xp_manager/plots.py` - `ExperimentPlot` Adjustments:**
+    - [x] 7.3.1 **Data Handling:** Ensure the `set_data` method in `ExperimentPlot` correctly handles being called multiple times by the `PlotsContainer`'s `render_page` method for each plot on the current page.
