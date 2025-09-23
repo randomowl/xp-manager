@@ -1,7 +1,6 @@
 import os
 import shutil
 import tomllib
-import sys
 import subprocess
 from rich import print
 from pathlib import Path
@@ -10,14 +9,13 @@ from xp_manager.core.exceptions import ConfigError
 
 class AppConfig:
     def __init__(self):
-        self.config_dir = ""
         self.use_icons_p = True
         self.logs_dir = ""
         self.exp_dir = ""
         self.tmp_dir = ""
         self.results_dir = ""
         self.list_all_experiments = []
-        self.promoted_mode = False # Added this line
+        self.promoted_mode = False
         self.initialize_config()
 
     def y_or_n(self, prompt):
@@ -54,29 +52,30 @@ class AppConfig:
                 raise ConfigError("(find_git_base_path): an unexpected error occurred.")
 
     def load_config(self):
-        # Default values
-        CONFIG_DIR_BASE = os.path.expanduser("~/.config/xp_manager")
-        self.config_dir = os.path.join(CONFIG_DIR_BASE, "config.toml")
-        DEFAULT_USE_ICONS_P = True
-
-        # create config if not existing
-        if not os.path.exists(self.config_dir):
-            print(f"[red]No config file found at {self.config_dir}. Creating one... [/red]")
-            SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-            DEFAULT_CONFIG_DIR = os.path.join(SCRIPT_DIR, "default_config.toml")
-            # exist config folder if necessary
-            os.makedirs(CONFIG_DIR_BASE, exist_ok=True)  
-            shutil.copy(DEFAULT_CONFIG_DIR, self.config_dir)
-            print(f"[green]DONE! \nEdit your config to get started, then try the command again. [/green]")
-            sys.exit(2)
-
-        # load config
-        with open(self.config_dir, "rb") as f:
+        # Load default config from package
+        script_dir = Path(__file__).parent
+        default_config_path = script_dir / "default_xpconfig.toml"
+        with open(default_config_path, "rb") as f:
             config = tomllib.load(f)
 
-        self.use_icons_p = config.get("use_icons", DEFAULT_USE_ICONS_P)
+        # Find project root and project-specific config
+        project_base_dir = self.find_git_base_path()
+        project_config_path = Path(project_base_dir) / ".xpconfig.toml"
 
-        return config
+        # Create project config if it doesn't exist
+        if not project_config_path.exists():
+            print(f"[yellow]No config file found at {project_config_path}. Creating one... [/yellow]")
+            shutil.copy(default_config_path, project_config_path)
+            print(f"[green]DONE! You can edit it to configure your project. [/green]")
+
+        # Merge project config
+        with open(project_config_path, "rb") as f:
+            project_config = tomllib.load(f)
+            config.update(project_config)
+
+        self.use_icons_p = config.get("use_icons", True)
+
+        return config, project_base_dir
 
     def prompt_dir_creation_if_not_exist(self, message: str, path: Path) -> None:
         if not path.exists():
@@ -90,8 +89,7 @@ class AppConfig:
                 raise ConfigError("Operation cancelled.")
 
     def initialize_config(self):
-        config = self.load_config()
-        project_base_dir = self.find_git_base_path()
+        config, project_base_dir = self.load_config()
         self.prompt_dir_creation_if_not_exist("Project base dir", Path(project_base_dir))
 
         config.setdefault('logs_dir_name', 'logs')

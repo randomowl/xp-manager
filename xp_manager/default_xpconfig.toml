@@ -1,10 +1,10 @@
 #----------------------------------------
 # Configuration for XP manager
 #----------------------------------------
+# Settings for this project
 
-#----- Global settings -----
-# These apply across all projects unless overridden.
-
+#----- General settings -----
+# Whether to use nerd icons
 use_icons = true
 
 #----- Directory Names -----

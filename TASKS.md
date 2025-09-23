@@ -111,3 +111,34 @@ This task focuses on breaking down the complex `parse_experiments_runs` function
 
   - [x] 7.3 **`xp_manager/plots.py` - `ExperimentPlot` Adjustments:**
     - [x] 7.3.1 **Data Handling:** Ensure the `set_data` method in `ExperimentPlot` correctly handles being called multiple times by the `PlotsContainer`'s `render_page` method for each plot on the current page.
+
+## [x] 8. Implement Project-Specific Configuration System
+This task will migrate the current global configuration system to a project-specific one, using a `.xpconfig.toml` file in the project root.
+
+  - [x] 8.1. **Rename `default_config.toml`**:
+    - Rename `xp_manager/default_config.toml` to `xp_manager/default_xpconfig.toml`.
+
+  - [x] 8.2. **Overhaul `xp_manager/config.py`**:
+    - Remove the logic for the global `~/.config/xp_manager/config.toml`.
+    - **New `load_config` Method**:
+        - Load defaults from `xp_manager/default_xpconfig.toml`.
+        - Find project root using `find_git_base_path()`.
+        - Look for `.xpconfig.toml` in the project root.
+        - If found, merge its settings over the defaults.
+        - Return the final merged configuration.
+    - **Update `initialize_config` Method**:
+        - Use the new `load_config` to get the merged configuration.
+        - Use the merged config to define paths (`self.logs_dir`, etc.).
+    - **Remove Obsolete Code**: Delete the old code that copies the config file to the user's home directory.
+
+  - [x] 8.3. **Update `TASKS.md`**:
+    - Mark this task as complete once all sub-tasks are done.
+
+## [x] 9. Create `.xpconfig.toml` if it does not exist
+This task is to automatically create the `.xpconfig.toml` file in the project root if it doesn't exist, by copying the default configuration file.
+
+  - [x] 9.1. **Modify `xp_manager/config.py`**:
+    - In the `load_config` method, check if `.xpconfig.toml` exists in the project root.
+    - If it does not exist, copy `xp_manager/default_xpconfig.toml` to the project root as `.xpconfig.toml`.
+  - [x] 9.2. **Update `TASKS.md`**:
+    - Mark this task as complete once all sub-tasks are done.
