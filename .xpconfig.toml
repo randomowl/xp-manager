@@ -1,0 +1,14 @@
+#----------------------------------------
+# Configuration for XP manager
+#----------------------------------------
+# Settings for this project
+
+#----- General settings -----
+# Whether to use nerd icons
+use_icons = true
+
+#----- Directory Names -----
+# These are the names of the directories that will be created in your project root.
+logs_dir_name = "logs"
+exp_dir_name = "exp"
+tmp_dir_name = "tmp"
