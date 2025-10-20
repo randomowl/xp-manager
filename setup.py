@@ -8,15 +8,15 @@ setup(
         "typer",
         "textual",
         "trash-cli",
-        "rapidfuzz"
+        "rapidfuzz",
+        "pyfzf"
     ],
     description='XP Experiment Manager',
     long_description=open('README.md').read(),
     long_description_content_type='text/markdown',
     entry_points={
         'console_scripts': [
-            'xp = xp_manager.main:run_cli',
-            'xpm = xp_manager.tui:tui_main',
+            'xp = xp_manager.cli:app',
         ],
     },
 )
