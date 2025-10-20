@@ -9,6 +9,8 @@ from xp_manager.core.exceptions import ConfigError
 
 class AppConfig:
     def __init__(self):
+        self.config = None
+        self.project_base_dir = None
         self.use_icons_p = True
         self.logs_dir = ""
         self.exp_dir = ""
@@ -16,7 +18,36 @@ class AppConfig:
         self.results_dir = ""
         self.list_all_experiments = []
         self.promoted_mode = False
+        self.load_configs()
         self.initialize_config()
+
+    def load_configs(self):
+        # Load default config from package
+        script_dir = Path(__file__).parent
+        default_config_path = script_dir / "default_xpconfig.toml"
+        with open(default_config_path, "rb") as f:
+            config = tomllib.load(f)
+
+        # Find project root and project-specific config
+        self.project_base_dir = self.find_git_base_path()
+        project_config_path = Path(self.project_base_dir) / ".xpconfig.toml"
+
+        # Create project config if it doesn't exist
+        if not project_config_path.exists():
+            print(f"[yellow]No config file found at {project_config_path}. Creating one... [/yellow]")
+            shutil.copy(default_config_path, project_config_path)
+            print(f"[green]DONE! You can edit it to configure your project. [/green]")
+
+        # Merge project config
+        with open(project_config_path, "rb") as f:
+            project_config = tomllib.load(f)
+            config.update(project_config)
+
+        self.config = config
+        self.use_icons_p = self.config.get("use_icons", True)
+
+    def get_command_defaults(self, command_name: str) -> dict:
+        return self.config.get(command_name, {})
 
     def y_or_n(self, prompt):
         """ Simple y or n question predicate. only return True if y or yes is input.
@@ -51,32 +82,6 @@ class AppConfig:
             else:
                 raise ConfigError("(find_git_base_path): an unexpected error occurred.")
 
-    def load_config(self):
-        # Load default config from package
-        script_dir = Path(__file__).parent
-        default_config_path = script_dir / "default_xpconfig.toml"
-        with open(default_config_path, "rb") as f:
-            config = tomllib.load(f)
-
-        # Find project root and project-specific config
-        project_base_dir = self.find_git_base_path()
-        project_config_path = Path(project_base_dir) / ".xpconfig.toml"
-
-        # Create project config if it doesn't exist
-        if not project_config_path.exists():
-            print(f"[yellow]No config file found at {project_config_path}. Creating one... [/yellow]")
-            shutil.copy(default_config_path, project_config_path)
-            print(f"[green]DONE! You can edit it to configure your project. [/green]")
-
-        # Merge project config
-        with open(project_config_path, "rb") as f:
-            project_config = tomllib.load(f)
-            config.update(project_config)
-
-        self.use_icons_p = config.get("use_icons", True)
-
-        return config, project_base_dir
-
     def prompt_dir_creation_if_not_exist(self, message: str, path: Path) -> None:
         if not path.exists():
             if self.y_or_n(f"{message} {path} does not exist; create?"):
@@ -89,16 +94,15 @@ class AppConfig:
                 raise ConfigError("Operation cancelled.")
 
     def initialize_config(self):
-        config, project_base_dir = self.load_config()
-        self.prompt_dir_creation_if_not_exist("Project base dir", Path(project_base_dir))
+        self.prompt_dir_creation_if_not_exist("Project base dir", Path(self.project_base_dir))
 
-        config.setdefault('logs_dir_name', 'logs')
-        config.setdefault('exp_dir_name', 'exp')
-        config.setdefault('tmp_dir_name', 'tmp')
+        self.config.setdefault('logs_dir_name', 'logs')
+        self.config.setdefault('exp_dir_name', 'exp')
+        self.config.setdefault('tmp_dir_name', 'tmp')
 
-        self.logs_dir = Path(project_base_dir) / config["logs_dir_name"]
-        self.exp_dir = Path(project_base_dir) / config["exp_dir_name"]
-        self.tmp_dir = self.exp_dir / config["tmp_dir_name"]
+        self.logs_dir = Path(self.project_base_dir) / self.config["logs_dir_name"]
+        self.exp_dir = Path(self.project_base_dir) / self.config["exp_dir_name"]
+        self.tmp_dir = self.exp_dir / self.config["tmp_dir_name"]
         self.results_dir = self.exp_dir / "results/promoted_logs"
 
         self.prompt_dir_creation_if_not_exist("Logs dir", self.logs_dir)

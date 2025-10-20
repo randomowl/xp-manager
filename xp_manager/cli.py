@@ -13,6 +13,7 @@ import sys
 import subprocess
 import tomllib
 from pathlib import Path
+from .picker import run_picker
 from .tui import tui_main
 from .core.datastore import get_experiments
 from .core.services import delete_experiments, promote_experiments
@@ -27,7 +28,8 @@ from .core.exceptions import (
     ConfigError,
 )
 
-def app(config: AppConfig):
+def app():
+    config = AppConfig()
     typer_app = typer.Typer(no_args_is_help=True, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
 
     @typer_app.callback()
@@ -101,7 +103,12 @@ def app(config: AppConfig):
         """
         config = ctx.obj
         try:
-            delete_experiments(config, experiments, force, perm_remove, only_checkpoints)
+            if not experiments:
+                experiments = run_picker(config.list_all_experiments, "Select experiments to delete", multi=True)
+            
+            if experiments:
+                delete_experiments(config, experiments, force, perm_remove, only_checkpoints)
+
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)

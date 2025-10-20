@@ -1,16 +1,16 @@
-## [ ] 1. Core Refactoring and Setup
-  - [ ] 1.1. Update `AppConfig` in `xp_manager/config.py`:
-    - [ ] 1.1.1. Load defaults from `xp_manager/default_xpconfig.toml`.
-    - [ ] 1.1.2. Find project root by locating `.git`.
-    - [ ] 1.1.3. Load and merge `.xpconfig.toml` from the project root.
-    - [ ] 1.1.4. Implement `get_command_defaults(command_name: str) -> dict` to retrieve command-specific configurations.
-  - [ ] 1.2. Refactor main entry point in `xp_manager/cli.py`:
-    - [ ] 1.2.1. Deprecate the `xpm` entry point and favor `xp`.
-    - [ ] 1.2.2. Structure the CLI using a library like `click` or `typer` for command groups and subcommands.
-  - [ ] 1.3. Implement a reusable interactive picker module:
-    - [ ] 1.3.1. Create a new module `xp_manager/picker.py`.
-    - [ ] 1.3.2. Use the `pyfzf` library to create a generic function that takes a list of items and returns the selected one(s).
-    - [ ] 1.3.3. This function will be used by `xp folder`, `xp plot`, `xp del`, and `xp promote`.
+## [x] 1. Core Refactoring and Setup
+  - [x] 1.1. Update `AppConfig` in `xp_manager/config.py`:
+    - [x] 1.1.1. Load defaults from `xp_manager/default_xpconfig.toml`.
+    - [x] 1.1.2. Find project root by locating `.git`.
+    - [x] 1.1.3. Load and merge `.xpconfig.toml` from the project root.
+    - [x] 1.1.4. Implement `get_command_defaults(command_name: str) -> dict` to retrieve command-specific configurations.
+  - [x] 1.2. Refactor main entry point in `xp_manager/cli.py`:
+    - [x] 1.2.1. Deprecate the `xpm` entry point and favor `xp`.
+    - [x] 1.2.2. Structure the CLI using a library like `click` or `typer` for command groups and subcommands.
+  - [x] 1.3. Implement a reusable interactive picker module:
+    - [x] 1.3.1. Create a new module `xp_manager/picker.py`.
+    - [x] 1.3.2. Use the `pyfzf` library to create a generic function that takes a list of items and returns the selected one(s).
+    - [x] 1.3.3. This function will be used by `xp folder`, `xp plot`, `xp del`, and `xp promote`.
 
 ## [ ] 2. Implement `xp ls` Command
   - [ ] 2.1. Create the `ls` command in `xp_manager/cli.py`.
