@@ -12,15 +12,15 @@
     - [x] 1.3.2. Use the `pyfzf` library to create a generic function that takes a list of items and returns the selected one(s).
     - [x] 1.3.3. This function will be used by `xp folder`, `xp plot`, `xp del`, and `xp promote`.
 
-## [ ] 2. Implement `xp ls` Command
-  - [ ] 2.1. Create the `ls` command in `xp_manager/cli.py`.
-  - [ ] 2.2. Implement basic listing of all experiments in a tree-like structure.
-  - [ ] 2.3. Add support for pattern matching on experiment names.
-  - [ ] 2.4. Add support for listing specific runs using `exp_name/run_name` notation.
-  - [ ] 2.5. Implement `-c, --collapse` option.
-  - [ ] 2.6. Implement `-s, --show-params <params>` option (comma-separated or `all`).
-  - [ ] 2.7. Implement `--sort-by <metric_name>` option.
-  - [ ] 2.8. Implement `--query <expression>` option for filtering based on hyperparameters.
+## [x] 2. Implement `xp ls` Command
+  - [x] 2.1. Create the `ls` command in `xp_manager/cli.py`.
+  - [x] 2.2. Implement basic listing of all experiments in a tree-like structure.
+  - [x] 2.3. Add support for pattern matching on experiment names.
+  - [x] 2.4. Add support for listing specific runs using `exp_name/run_name` notation.
+  - [x] 2.5. Implement `-c, --collapse` option.
+  - [x] 2.6. Implement `-s, --show-params <params>` option (comma-separated or `all`).
+  - [x] 2.7. Implement `--sort-by <metric_name>` option.
+  - [x] 2.8. Implement `--query <expression>` option for filtering based on hyperparameters.
 
 ## [ ] 3. Implement `xp folder` Command
   - [ ] 3.1. Create the `folder` command in `xp_manager/cli.py`.

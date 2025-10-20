@@ -51,7 +51,9 @@ def app():
     def list_command(
             ctx: typer.Context,
             collapse: Annotated[bool, typer.Option("--collapse", "-c", help="Collapses list, showing only experiments")] = False,
-            verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Shows hyperparameters for each run")] = False,
+            show_params: Annotated[Optional[str], typer.Option("--show-params", "-s", help="Shows hyperparameters for each run, e.g. --show-params all or --show-params lr,batch_size")] = None,
+            sort_by: Annotated[Optional[str], typer.Option("--sort-by", help="Sorts runs by a metric, e.g. --sort-by val_acc")] = None,
+            query: Annotated[Optional[str], typer.Option("--query", "-q", help="Filters runs based on hyperparameter expression, e.g. --query \"optimizer == 'Adam' and lr > 0.001\"")] = None,
             promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False,
             experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
     ):
@@ -69,8 +71,12 @@ def app():
         """
         config = ctx.obj
         try:
-            experiments_data = get_experiments(config, experiments, list_all_runs_default=True, promoted_mode=promoted)
-            print_exp_tree(config, experiments_data, collapse=collapse, verbose=verbose)
+            if show_params is None:
+                command_defaults = config.get_command_defaults('ls')
+                show_params = command_defaults.get('show_params')
+
+            experiments_data = get_experiments(config, experiments, list_all_runs_default=True, promoted_mode=promoted, sort_by=sort_by, query=query)
+            print_exp_tree(config, experiments_data, collapse=collapse, show_params=show_params)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
@@ -160,12 +166,12 @@ def app():
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
-    def print_exp_tree(config: AppConfig, experiments: List[Experiment], collapse: bool = False, verbose: bool = False):
+    def print_exp_tree(config: AppConfig, experiments: List[Experiment], collapse: bool = False, show_params: Optional[str] = None):
         """ Print tree of experiments and runs
 
         [Args]
         experiments (List[Experiment]): List of Experiment objects
-        verbose (bool): show run parameters
+        show_params (Optional[str]): show run parameters. Can be 'all' or a comma-separated list of param names.
         
         """
         dict_tree = {}
@@ -176,15 +182,20 @@ def app():
                 for run in exp.runs:
                     run_print = run.name + run.details_str
                     
-                    if verbose and run.hyperparameters:
+                    if show_params and run.hyperparameters:
                         output = []
-                        # Determine indentation based on whether it's the last run
-                        # This logic needs to be adapted if we want to perfectly replicate the old tree style
-                        # For simplicity, let's use a fixed indent for now or pass more context
                         indent_space = '│' + ' ' * 7 # Default indent
                         
-                        for key, value in run.hyperparameters.items():
+                        params_to_show = []
+                        if show_params == 'all':
+                            params_to_show = run.hyperparameters.keys()
+                        else:
+                            params_to_show = [p.strip() for p in show_params.split(',')]
+
+                        for key in params_to_show:
+                            value = run.hyperparameters.get(key, "N/A")
                             output.append(f"{key}: {value}")
+
                         hparams_str = f"\n{indent_space}".join(output)
                         run_dict_tree[run_print] = hparams_str
                     else:

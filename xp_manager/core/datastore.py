@@ -209,10 +209,42 @@ def _parse_experiment_input(config: AppConfig, input_list: List[str]) -> List[Di
 
     return parsed_input
 
+def _read_metrics(metrics_file_path: Path) -> Dict[str, List[float]]:
+    """Reads metrics from a CSV file and returns a dictionary.
+    """
+    metrics = {}
+    if not metrics_file_path.exists():
+        return metrics
+
+    with open(metrics_file_path, 'r') as f:
+        header = f.readline().strip().split(',')
+        for col in header:
+            metrics[col] = []
+        
+        for line in f:
+            values = line.strip().split(',')
+            for i, value in enumerate(values):
+                try:
+                    metrics[header[i]].append(float(value))
+                except (ValueError, IndexError):
+                    pass # Ignore malformed lines
+    return metrics
+
+def _evaluate_query(query: str, hparams: Dict[str, Any]) -> bool:
+    """Safely evaluates a query expression against a dictionary of hyperparameters."""
+    try:
+        # Create a safe namespace for eval. Only hparams keys are available.
+        # The values are accessed through the hparams dictionary.
+        return eval(query, {"__builtins__": {}}, hparams)
+    except Exception:
+        return False
+
 def _resolve_experiment_tree_and_populate_runs(
     config: AppConfig,
     parsed_input: List[Dict[str, Any]],
-    list_all_runs_default: bool = False
+    list_all_runs_default: bool = False,
+    sort_by: Optional[str] = None,
+    query: Optional[str] = None
 ) -> List[Experiment]:
     """
     Resolves the experiment tree by validating paths and populating runs,
@@ -222,6 +254,8 @@ def _resolve_experiment_tree_and_populate_runs(
         config: The application configuration object.
         parsed_input (list): The structured output from `_parse_experiment_input`.
         list_all_runs_default (bool): Whether to list all runs if none are specified.
+        sort_by (Optional[str]): The metric to sort runs by.
+        query (Optional[str]): The expression to filter runs by.
 
     Returns:
         list: A list of populated `Experiment` objects.
@@ -262,6 +296,9 @@ def _resolve_experiment_tree_and_populate_runs(
             meta_data = _process_meta_data(meta_file_path, metrics_file_path)
             hparams_data = _load_yaml_file(hparams_file_path)
 
+            if query and not _evaluate_query(query, hparams_data):
+                continue
+
             # Calculate details_str before creating the Run object
             # Temporarily create a Run object to pass to _parse_run_details_string
             # This is a bit of a hack, but necessary because _parse_run_details_string expects a Run object
@@ -291,9 +328,22 @@ def _resolve_experiment_tree_and_populate_runs(
                 metadata=meta_data,
                 details_str=calculated_details_str # Pass the calculated string directly
             )
+
+            if sort_by:
+                metrics = _read_metrics(metrics_file_path)
+                if sort_by in metrics and metrics[sort_by]:
+                    # Use object.__setattr__ because the dataclass is frozen
+                    object.__setattr__(run_obj, 'sort_metric', metrics[sort_by][-1])
+                else:
+                    object.__setattr__(run_obj, 'sort_metric', -1e9) # Assign a very low value for sorting
+
             populated_runs.append(run_obj)
 
-        resolved_experiments.append(Experiment(name=exp_name, path=exp_path, runs=populated_runs))
+        if sort_by:
+            populated_runs.sort(key=lambda r: r.sort_metric, reverse=True)
+
+        if populated_runs:
+            resolved_experiments.append(Experiment(name=exp_name, path=exp_path, runs=populated_runs))
 
     return resolved_experiments
 
@@ -301,7 +351,9 @@ def get_experiments(
     config: AppConfig,
     experiment_input: Optional[List[str]] = None,
     list_all_runs_default: bool = False,
-    promoted_mode: bool = False
+    promoted_mode: bool = False,
+    sort_by: Optional[str] = None,
+    query: Optional[str] = None
 ) -> List[Experiment]:
     """
     Main function to get a list of Experiment objects, optionally filtered by input.
@@ -330,7 +382,7 @@ def get_experiments(
         else:
             parsed_input = _parse_experiment_input(config, experiment_input)
 
-        experiments = _resolve_experiment_tree_and_populate_runs(config, parsed_input, list_all_runs_default)
+        experiments = _resolve_experiment_tree_and_populate_runs(config, parsed_input, list_all_runs_default, sort_by=sort_by, query=query)
         return experiments
     finally:
         # Restore original promoted_mode
