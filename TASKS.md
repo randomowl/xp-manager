@@ -22,13 +22,13 @@
   - [x] 2.7. Implement `--sort-by <metric_name>` option.
   - [x] 2.8. Implement `--query <expression>` option for filtering based on hyperparameters.
 
-## [ ] 3. Implement `xp folder` Command
-  - [ ] 3.1. Create the `folder` command in `xp_manager/cli.py`.
-  - [ ] 3.2. Implement the default behavior of printing the absolute path.
-  - [ ] 3.3. If no argument is provided, use the interactive picker from `xp_manager/picker.py` to select an experiment/run.
-  - [ ] 3.4. Implement the `--gui` option to open the folder in the system's file explorer.
-    - [ ] 3.4.1. Use `xdg-open` on Linux, `open` on macOS, and `start` on Windows.
-    - [ ] 3.4.2. Allow overriding the command with `[folder].gui_command` in `.xpconfig.toml`.
+## [x] 3. Implement `xp folder` Command
+  - [x] 3.1. Create the `folder` command in `xp_manager/cli.py`.
+  - [x] 3.2. Implement the default behavior of printing the absolute path.
+  - [x] 3.3. If no argument is provided, use the interactive picker from `xp_manager/picker.py` to select an experiment/run.
+  - [x] 3.4. Implement the `--gui` option to open the folder in the system's file explorer.
+    - [x] 3.4.1. Use `xdg-open` on Linux, `open` on macOS, and `start` on Windows.
+    - [x] 3.4.2. Allow overriding the command with `[folder].gui_command` in `.xpconfig.toml`.
 
 ## [ ] 4. Implement `xp plot` Command
   - [ ] 4.1. Create the `plot` command in `xp_manager/cli.py`.

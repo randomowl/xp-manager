@@ -166,6 +166,50 @@ def app():
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
+    @typer_app.command(name="folder")
+    def folder_command(
+            ctx: typer.Context,
+            experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to open the folder, e.g. experiment_name/run_name")] = None,
+            gui: Annotated[bool, typer.Option("--gui", "-g", help="Opens the folder in the system's file explorer")] = False,
+    ):
+        """
+        Opens the folder of an experiment/run
+        """
+        config = ctx.obj
+        try:
+            if not experiment_run:
+                experiments = get_experiments(config, list_all_runs_default=True)
+                experiment_names = [exp.name for exp in experiments]
+                experiment_run = run_picker(experiment_names, "Select an experiment/run")
+
+            if experiment_run:
+                # For now, we only support opening the experiment folder, not a specific run
+                if isinstance(experiment_run, list):
+                    experiments_data = get_experiments(config, experiment_run, list_all_runs_default=True)
+                else:
+                    experiments_data = get_experiments(config, [experiment_run], list_all_runs_default=True)
+                if experiments_data:
+                    exp_path = experiments_data[0].path
+                    if gui:
+                        command_defaults = config.get_command_defaults('folder')
+                        gui_command = command_defaults.get('gui_command')
+                        if gui_command:
+                            subprocess.Popen([gui_command, str(exp_path)])
+                        else:
+                            if sys.platform == "win32":
+                                # For Windows, os.startfile is non-blocking by default
+                                os.startfile(exp_path)
+                            elif sys.platform == "darwin":
+                                subprocess.Popen(["open", str(exp_path)])
+                            else:
+                                subprocess.Popen(["xdg-open", str(exp_path)])
+                    else:
+                        print(str(exp_path))
+
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
+
     def print_exp_tree(config: AppConfig, experiments: List[Experiment], collapse: bool = False, show_params: Optional[str] = None):
         """ Print tree of experiments and runs
 
