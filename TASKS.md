@@ -43,7 +43,7 @@
     - [x] 4.4.3. If no path is in the config, prompt the user for a path.
   - [x] 4.5. Implement `-m, --metrics <metrics>` option to specify which metrics to plot.
 
-## [ ] 5. Implement `xp artifact` Command Group
+## [x] 5. Implement `xp artifact` Command Group
   - [ ] 5.1. Create an `artifact` command group in `xp_manager/cli.py`.
   - [ ] 5.2. Implement `xp artifact ls [experiment/run]`:
     - [ ] 5.2.1. List artifacts in the `artifacts/` subdirectory of a run.

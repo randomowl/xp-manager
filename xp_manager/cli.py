@@ -338,4 +338,141 @@ def app():
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
+    artifact_app = typer.Typer(name="artifact", help="Manage experiment artifacts.")
+
+    @artifact_app.command(name="ls")
+    def artifact_ls_command(
+        ctx: typer.Context,
+        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to list artifacts from, e.g. experiment_name/run_name")] = None,
+        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Use promoted experiments")] = False,
+    ):
+        """
+        List artifacts for a given run.
+        """
+        config = ctx.obj
+        try:
+            if not experiment_run:
+                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=promoted)
+                # Create a list of experiment/run strings
+                experiment_run_list = []
+                for exp in experiments:
+                    for run in exp.runs:
+                        experiment_run_list.append(f"{exp.name}/{run.name}")
+                experiment_run = run_picker(experiment_run_list, "Select an experiment/run to list artifacts from")
+
+            if experiment_run:
+                if isinstance(experiment_run, list):
+                    experiment_run = experiment_run[0] # Ensure single selection
+                
+                match = re.match(r"([^/]+)/([^/]+)", experiment_run)
+                if not match:
+                    raise InvalidInputError(f"Invalid experiment/run format: {experiment_run}")
+                
+                exp_name, run_name = match.groups()
+                experiments_data = get_experiments(config, [exp_name], list_all_runs_default=True, promoted_mode=promoted)
+                
+                if not experiments_data:
+                    raise ExperimentNotFoundError(f"Experiment '{exp_name}' not found.")
+                
+                run = next((r for r in experiments_data[0].runs if r.name == run_name), None)
+                
+                if not run:
+                    raise RunNotFoundError(f"Run '{run_name}' not found in experiment '{exp_name}'.")
+                
+                artifacts_path = Path(run.path) / "artifacts"
+                
+                if not artifacts_path.is_dir():
+                    print(f"No artifacts found for {experiment_run}")
+                    return
+
+                print(f"Artifacts for {experiment_run}:")
+                eza_path = shutil.which("eza")
+                exa_path = shutil.which("exa")
+
+                if eza_path:
+                    subprocess.run([eza_path, "-al", "--header", "--icons", "--group-directories-first", str(artifacts_path)])
+                elif exa_path:
+                    subprocess.run([exa_path, "-al", "--header", "--icons", "--group-directories-first", str(artifacts_path)])
+                else:
+                    subprocess.run(["ls", "-Al", "--group-directories-first", "--color=auto", str(artifacts_path)])
+
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
+
+    @artifact_app.command(name="cat")
+    def artifact_cat_command(
+        ctx: typer.Context,
+        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to cat artifact from, e.g. experiment_name/run_name")] = None,
+        filename: Annotated[Optional[str], typer.Argument(help="Filename of the artifact to cat")] = None,
+        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Use promoted experiments")] = False,
+    ):
+        """
+        Display the content of an artifact.
+        """
+        config = ctx.obj
+        try:
+            if not experiment_run:
+                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=promoted)
+                experiment_run_list = []
+                for exp in experiments:
+                    for run in exp.runs:
+                        experiment_run_list.append(f"{exp.name}/{run.name}")
+                experiment_run = run_picker(experiment_run_list, "Select an experiment/run")
+
+            if not experiment_run:
+                return
+
+            if isinstance(experiment_run, list):
+                experiment_run = experiment_run[0]
+
+            match = re.match(r"([^/]+)/([^/]+)", experiment_run)
+            if not match:
+                raise InvalidInputError(f"Invalid experiment/run format: {experiment_run}")
+
+            exp_name, run_name = match.groups()
+            experiments_data = get_experiments(config, [exp_name], list_all_runs_default=True, promoted_mode=promoted)
+
+            if not experiments_data:
+                raise ExperimentNotFoundError(f"Experiment '{exp_name}' not found.")
+
+            run = next((r for r in experiments_data[0].runs if r.name == run_name), None)
+
+            if not run:
+                raise RunNotFoundError(f"Run '{run_name}' not found in experiment '{exp_name}'.")
+
+            artifacts_path = Path(run.path) / "artifacts"
+
+            if not artifacts_path.is_dir():
+                print(f"No artifacts found for {experiment_run}")
+                return
+
+            if not filename:
+                artifacts = [f.name for f in artifacts_path.iterdir()]
+                if not artifacts:
+                    print(f"No artifacts found for {experiment_run}")
+                    return
+                filename = run_picker(artifacts, f"Select an artifact to display for {experiment_run}")
+
+            if not filename:
+                return
+            
+            if isinstance(filename, list):
+                filename = filename[0]
+
+            artifact_file = artifacts_path / filename
+
+            if not artifact_file.is_file():
+                raise FileNotFoundError(f"Artifact '{filename}' not found in {experiment_run}")
+
+            if shutil.which("bat"):
+                subprocess.run(["bat", str(artifact_file)])
+            else:
+                subprocess.run(["cat", str(artifact_file)])
+
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
+
+    typer_app.add_typer(artifact_app)
     typer_app()

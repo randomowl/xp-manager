@@ -127,6 +127,9 @@ def _parse_status_icon(config: AppConfig, status: str) -> str:
             case 'running':
                 clock_icon = chr(int('f0954', 16))
                 status = clock_icon
+            case 'unknown':
+                question_icon = chr(int('f059', 16)) # Font Awesome question circle icon
+                status = f"[yellow]{question_icon}[/yellow]"
             case _:
                 raise InvalidInputError('parse_status_icon: invalid status value.')
     return status
