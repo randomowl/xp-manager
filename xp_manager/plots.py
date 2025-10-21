@@ -6,6 +6,9 @@ import csv
 from textual.reactive import var
 from textual_plotext import PlotextPlot
 from typing import List, Dict, Tuple
+import matplotlib.pyplot as plt
+import pandas as pd
+import os
 
 class ExperimentPlot(PlotextPlot):
     """A widget for plotting experiment data."""
@@ -74,3 +77,46 @@ class ExperimentPlot(PlotextPlot):
         self._unit = self._title
         self.plt.title(self._title)
         self.replot()
+
+def generate_and_save_plot(experiments_data: List, metrics: str | None, export_path: str):
+    """
+    Generates a plot of metrics for given experiments and saves it to a file.
+    """
+    plt.figure(figsize=(10, 6))
+    
+    metrics_to_plot = []
+    if metrics:
+        metrics_to_plot = [m.strip() for m in metrics.split(',')]
+    
+    plotted_data = False
+
+    for experiment in experiments_data:
+        for run in experiment.runs:
+            metrics_file = os.path.join(run.path, "metrics.csv")
+            if os.path.exists(metrics_file):
+                df = pd.read_csv(metrics_file)
+                
+                if "step" not in df.columns:
+                    continue
+
+                current_run_metrics = metrics_to_plot
+                if not current_run_metrics:
+                    # Infer metrics from the CSV if not provided
+                    current_run_metrics = [col for col in df.columns if col != "step"]
+
+                for metric in current_run_metrics:
+                    if metric in df.columns:
+                        plt.plot(df["step"], df[metric], label=f"{experiment.name}/{run.name} - {metric}")
+                        plotted_data = True
+
+    if plotted_data:
+        plt.xlabel("Step")
+        plt.ylabel("Metric Value")
+        plt.title("Experiment Metrics")
+        plt.legend()
+        plt.grid(True)
+        plt.savefig(export_path)
+        plt.close()
+    else:
+        plt.close()
+        raise ValueError("No data found to plot for the given experiments and metrics.")

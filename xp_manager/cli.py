@@ -15,6 +15,8 @@ import tomllib
 from pathlib import Path
 from .picker import run_picker
 from .tui import tui_main
+from .plot_tui import plot_tui_main
+from .plots import generate_and_save_plot
 from .core.datastore import get_experiments
 from .core.services import delete_experiments, promote_experiments
 from .core.data_models import Experiment, Run
@@ -27,6 +29,19 @@ from .core.exceptions import (
     InvalidInputError,
     ConfigError,
 )
+
+def y_or_n(question: str) -> bool:
+    """
+    asks a y or n question
+    """
+    while True:
+        response = input(f'{question} [y/n]: ').lower()
+        if response in ['y', 'yes']:
+            return True
+        elif response in ['n', 'no']:
+            return False
+        else:
+            print('Invalid response. Please enter y or n.')
 
 def app():
     config = AppConfig()
@@ -166,11 +181,67 @@ def app():
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
+    @typer_app.command(name="plot")
+    def plot_command(
+        ctx: typer.Context,
+        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to plot, e.g. experiment_name/run_name")] = None,
+        export: Annotated[Optional[str], typer.Option("--export", "-x", help="Export plot to a file")] = None,
+        metrics: Annotated[Optional[str], typer.Option("--metrics", "-m", help="Metrics to plot, comma-separated")] = None,
+        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Use promoted experiments")] = False,
+        debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False
+    ):
+        """
+        Plot metrics for experiments/runs.
+        """
+        config = ctx.obj
+        try:
+            if not experiment_run:
+                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=promoted)
+                experiment_names = [exp.name for exp in experiments]
+                experiment_run = run_picker(experiment_names, "Select an experiment/run to plot")
+
+            if experiment_run:
+                if isinstance(experiment_run, list):
+                    experiments_data = get_experiments(config, experiment_run, list_all_runs_default=True, promoted_mode=promoted)
+                else:
+                    experiments_data = get_experiments(config, [experiment_run], list_all_runs_default=True, promoted_mode=promoted)
+                
+                if not metrics:
+                    command_defaults = config.get_command_defaults('plot')
+                    metrics = command_defaults.get('metrics')
+
+                if export:
+                    if export == True: # Flag present but no value
+                        export_path = config.get_command_defaults('plot').get('export')
+                        if not export_path:
+                            export_path = typer.prompt("Enter path to export plot")
+                    else:
+                        export_path = export
+                    
+                    if not export_path:
+                        raise InvalidInputError("No export path provided.")
+                    
+                    print_plot(experiments_data, metrics, export_path)
+                    print(f"Plot exported to {export_path}")
+                else:
+                    plot_tui_main(experiments_data, metrics=metrics, debug=debug)
+
+        except XpManagerError as e:
+            print(Panel(str(e), title="Error", border_style="red", expand=False))
+            raise typer.Exit(code=1)
+
+    def print_plot(experiments: List[Experiment], metrics: Optional[str], export_path: str):
+        """
+        Generates and saves a plot of metrics for given experiments.
+        """
+        generate_and_save_plot(experiments, metrics, export_path)
+
+
     @typer_app.command(name="folder")
     def folder_command(
             ctx: typer.Context,
             experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to open the folder, e.g. experiment_name/run_name")] = None,
-            gui: Annotated[bool, typer.Option("--gui", "-g", help="Opens the folder in the system's file explorer")] = False,
+            gui: Annotated[bool, typer.Option("--gui", "-g", help="Opens the folder in the system\'s file explorer")] = False,
     ):
         """
         Opens the folder of an experiment/run

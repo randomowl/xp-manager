@@ -30,18 +30,18 @@
     - [x] 3.4.1. Use `xdg-open` on Linux, `open` on macOS, and `start` on Windows.
     - [x] 3.4.2. Allow overriding the command with `[folder].gui_command` in `.xpconfig.toml`.
 
-## [ ] 4. Implement `xp plot` Command
-  - [ ] 4.1. Create the `plot` command in `xp_manager/cli.py`.
-  - [ ] 4.2. If no argument is provided, use the interactive picker.
-  - [ ] 4.3. Create a simple Textual TUI in a new module `xp_manager/plot_tui.py`.
-    - [ ] 4.3.1. The TUI should load metrics from `metrics.csv`.
-    - [ ] 4.3.2. It should display a plot for the selected experiment(s)/run(s).
-    - [ ] 4.3.3. Allow cycling through different metrics.
-  - [ ] 4.4. Implement `-x, --export [filepath]` option:
-    - [ ] 4.4.1. If a filepath is provided, save the plot there.
-    - [ ] 4.4.2. If no filepath is provided, use the path from `[plot].export` in the config.
-    - [ ] 4.4.3. If no path is in the config, prompt the user for a path.
-  - [ ] 4.5. Implement `-m, --metrics <metrics>` option to specify which metrics to plot.
+## [x] 4. Implement `xp plot` Command
+  - [x] 4.1. Create the `plot` command in `xp_manager/cli.py`.
+  - [x] 4.2. If no argument is provided, use the interactive picker.
+  - [x] 4.3. Create a simple Textual TUI in a new module `xp_manager/plot_tui.py`.
+    - [x] 4.3.1. The TUI should load metrics from `metrics.csv`.
+    - [x] 4.3.2. It should display a plot for the selected experiment(s)/run(s).
+    - [x] 4.3.3. Allow cycling through different metrics.
+  - [x] 4.4. Implement `-x, --export [filepath]` option:
+    - [x] 4.4.1. If a filepath is provided, save the plot there.
+    - [x] 4.4.2. If no filepath is provided, use the path from `[plot].export` in the config.
+    - [x] 4.4.3. If no path is in the config, prompt the user for a path.
+  - [x] 4.5. Implement `-m, --metrics <metrics>` option to specify which metrics to plot.
 
 ## [ ] 5. Implement `xp artifact` Command Group
   - [ ] 5.1. Create an `artifact` command group in `xp_manager/cli.py`.
