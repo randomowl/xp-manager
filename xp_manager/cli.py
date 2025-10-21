@@ -221,7 +221,9 @@ def app():
                     if not export_path:
                         raise InvalidInputError("No export path provided.")
                     
-                    print_plot(experiments_data, metrics, export_path)
+                    
+                    command_str = "xp plot " + " ".join(sys.argv[2:]) # Reconstruct the command string
+                    print_plot(experiments_data, metrics, export_path, command_str, Path(config.project_base_dir))
                     print(f"Plot exported to {export_path}")
                 else:
                     plot_tui_main(experiments_data, metrics=metrics, debug=debug)
@@ -230,11 +232,11 @@ def app():
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
-    def print_plot(experiments: List[Experiment], metrics: Optional[str], export_path: str):
+    def print_plot(experiments: List[Experiment], metrics: Optional[str], export_path: str, command_str: str, project_root: Path):
         """
         Generates and saves a plot of metrics for given experiments.
         """
-        generate_and_save_plot(experiments, metrics, export_path)
+        generate_and_save_plot(experiments, metrics, export_path, command_str, Path(config.project_base_dir))
 
 
     @typer_app.command(name="folder")
