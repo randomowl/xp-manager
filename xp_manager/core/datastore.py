@@ -155,6 +155,28 @@ def _parse_checkpoint_info(config: AppConfig, path: Path) -> str:
     else:
         return ""
 
+def _parse_artifacts_info(config: AppConfig, path: Path) -> str:
+    """ Confirms if artifacts exist in path, parse icon, and size
+
+    [Args]
+    path (Path): path to artifacts folder
+
+    [Returns]
+    artifact_status (str): if artifacts exist, it is 'arts' or a nerd icon showing arts
+        else returns empty string
+
+    """
+    if path.exists() and any(path.iterdir()):
+        folder_size = _du(path)
+        arts_icon = 'arts'
+        if config.use_icons_p:
+            arts_icon = chr(int('f013', 16))
+
+        return f"[yellow]{arts_icon} {folder_size}[/yellow]"
+    else:
+        return ""
+
+
 def _parse_created_time(config: AppConfig, created: str) -> str:
     """ Shows a calendar icon and created time
     """
@@ -170,8 +192,9 @@ def _parse_run_details_string(config: AppConfig, run_obj: Run) -> str:
     status_icon = _parse_status_icon(config, run_obj.status)
     created_time = _parse_created_time(config, run_obj.created)
     checkpoint_info = _parse_checkpoint_info(config, run_obj.path / "checkpoints")
+    artifacts_info = _parse_artifacts_info(config, run_obj.path / "artifacts")
 
-    return f": {status_icon} {run_obj.duration} {checkpoint_info} {created_time}"
+    return f": {status_icon} {run_obj.duration} {checkpoint_info} {artifacts_info} {created_time}"
 
 # --- Main DataStore Functions ---
 

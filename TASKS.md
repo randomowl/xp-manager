@@ -44,14 +44,14 @@
   - [x] 4.5. Implement `-m, --metrics <metrics>` option to specify which metrics to plot.
 
 ## [x] 5. Implement `xp artifact` Command Group
-  - [ ] 5.1. Create an `artifact` command group in `xp_manager/cli.py`.
-  - [ ] 5.2. Implement `xp artifact ls [experiment/run]`:
-    - [ ] 5.2.1. List artifacts in the `artifacts/` subdirectory of a run.
-    - [ ] 5.2.2. Use the interactive picker if no argument is provided.
-  - [ ] 5.3. Implement `xp artifact cat [experiment/run] [filename]`:
-    - [ ] 5.3.1. Print artifact content to the console.
-    - [ ] 5.3.2. Use interactive pickers if arguments are missing.
-    - [ ] 5.3.3. Integrate with `bat` for syntax highlighting if available (`command -v bat`). Fallback to `cat`.
+  - [x] 5.1. Create an `artifact` command group in `xp_manager/cli.py`.
+  - [x] 5.2. Implement `xp artifact ls [experiment/run]`:
+    - [x] 5.2.1. List artifacts in the `artifacts/` subdirectory of a run.
+    - [x] 5.2.2. Use the interactive picker if no argument is provided.
+  - [x] 5.3. Implement `xp artifact cat [experiment/run] [filename]`:
+    - [x] 5.3.1. Print artifact content to the console.
+    - [x] 5.3.2. Use interactive pickers if arguments are missing.
+    - [x] 5.3.3. Integrate with `bat` for syntax highlighting if available (`command -v bat`). Fallback to `cat`.
 
 ## [ ] 6. Implement `xp del` Command
   - [ ] 6.1. Create the `del` command in `xp_manager/cli.py`.
