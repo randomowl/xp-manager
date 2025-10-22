@@ -22,9 +22,13 @@ promoted_logs_path = "exp"
 # {artifacts_count_display}   - The number of artifacts (with optional prefix/suffix).
 
 # --- Plain text alternative for run_format (uncomment to use) ---
-run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display}"
+run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display} {run_hyperparam_display}"
 
 experiment_name_color = "blue" # Color for experiment names
+
+[ls.query]
+# hyperparam = "lr" # Specifies a hyperparameter key to display directly in the run format line.
+color = "magenta" # Color for the displayed hyperparameter.
 
 [ls.status]
 map = { finished = "", running = "", failed = "", unknown = "?" }

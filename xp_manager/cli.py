@@ -313,8 +313,9 @@ def app():
         """
         dict_tree = {}
         ls_config = config.get_command_defaults('ls')
-        run_format = ls_config.get('run_format', "{status_display} {duration_display} {checkpoints_display} {artifacts_display} {created_display}")
+        run_format = ls_config.get('run_format', "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display} {run_hyperparam_display}")
         exp_name_color = ls_config.get('experiment_name_color', 'blue')
+        run_hyperparam_key = ls_config.get('query', {}).get('hyperparam', '')
 
         status_widget_config = ls_config.get('status', {})
         status_map = status_widget_config.get('map', {})
@@ -366,6 +367,14 @@ def app():
 
                     created_display = f"[{created_color}]{created_prefix}{run.created}[/{created_color}]" if run.created and run.created != "N/A" else ""
 
+                    run_hyperparam_display = ""
+                    if run_hyperparam_key:
+                        if run.hyperparameters and run_hyperparam_key in run.hyperparameters:
+                            run_hyperparam_color = ls_config.get('query', {}).get('color', 'magenta')
+                            run_hyperparam_display = f"[{run_hyperparam_color}]{run_hyperparam_key}={run.hyperparameters[run_hyperparam_key]}[/{run_hyperparam_color}]"
+                        else:
+                            raise InvalidInputError(f"Hyperparameter '{run_hyperparam_key}' not found in run '{run.name}'. Please check your `ls.query.hyperparam` setting in `.xpconfig.toml`.")
+
                     format_context = {
                         "status_display": status_display,
                         "duration_display": duration_display,
@@ -374,6 +383,7 @@ def app():
                         "artifacts_display": artifacts_display,
                         "artifacts_count_display": artifacts_count_display,
                         "created_display": created_display,
+                        "run_hyperparam_display": run_hyperparam_display,
                     }
                     
                     # Format the run details string and clean up extra spaces

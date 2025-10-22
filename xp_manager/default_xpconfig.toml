@@ -20,34 +20,18 @@ promoted_logs_path = "exp"
 # {created_display}     - The creation timestamp (with optional prefix).
 
 # --- Plain text alternative for run_format (uncomment to use) ---
-run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display}"
+run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display} {run_hyperparam_display}"
+
+# Specifies a hyperparameter key to display directly in the run format line.
+# For example, if set to "lr", the learning rate will appear in the run line.
+# The placeholder {run_hyperparam_display} must be added to run_format for it to appear.
+run_hyperparam = ""
 
 experiment_name_color = "blue" # Color for experiment names
 
-[ls.status]
-map = { finished = "", running = "", failed = "", unknown = "?" }
-finished_color = "green"
-running_color = "yellow"
-failed_color = "red"
-unknown_color = "gray"
-
-[ls.duration]
-prefix = ""
-color = "none"
-
-[ls.checkpoints]
-prefix = " "
-color = "blue"
-show_count = true
-
-[ls.artifacts]
-prefix = " "
-color = "cyan"
-show_count = true
-
-[ls.created]
-prefix = " "
-color = "none"
+[ls.query]
+# hyperparam = "" # Specifies a hyperparameter key to display directly in the run format line.
+color = "magenta" # Color for the displayed hyperparameter.
 
 
 [del]
