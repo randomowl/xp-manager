@@ -45,15 +45,38 @@ def y_or_n(question: str) -> bool:
 
 def app():
     config = AppConfig()
-    typer_app = typer.Typer(no_args_is_help=True, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
+    typer_app = typer.Typer(no_args_is_help=False, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
 
-    @typer_app.callback()
-    def main(ctx: typer.Context):
+    @typer_app.callback(invoke_without_command=True)
+    def main(ctx: typer.Context, promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False):
         """
         This is called in the app() as a main logic.
         """
         ctx.help_option_names = ['--help', '-h']
+        config.promoted_mode = promoted
         ctx.obj = config
+        if ctx.invoked_subcommand is None:
+            interactive_mode(config)
+
+    def interactive_mode(config: AppConfig):
+        """Launches the main interactive mode."""
+        experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=config.promoted_mode)
+        experiment_run_list = []
+        for exp in experiments:
+            experiment_run_list.append(exp.name)
+            for run in exp.runs:
+                experiment_run_list.append(f"{exp.name}/{run.name}")
+
+        bindings = [
+            "ctrl-l:execute(xp ls {})+abort",
+            "ctrl-g:execute(xp plot {})+abort",
+            "ctrl-d:execute(xp del {})+abort",
+            "ctrl-p:execute(xp promote {})+abort",
+        ]
+
+        run_picker(experiment_run_list, "Select an experiment/run", bindings=bindings)
+
+
 
     def complete_experiments(ctx: typer.Context, incomplete: str):
         experiments = ctx.params.get("experiments") or []
@@ -69,20 +92,12 @@ def app():
             show_params: Annotated[Optional[str], typer.Option("--show-params", "-s", help="Shows hyperparameters for each run, e.g. --show-params all or --show-params lr,batch_size")] = None,
             sort_by: Annotated[Optional[str], typer.Option("--sort-by", help="Sorts runs by a metric, e.g. --sort-by val_acc")] = None,
             query: Annotated[Optional[str], typer.Option("--query", "-q", help="Filters runs based on hyperparameter expression, e.g. --query \"optimizer == 'Adam' and lr > 0.001\"")] = None,
-            promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False,
             experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
     ):
         """
-        List experiments/runs
+        List experiments and their runs.
 
-        [options]
-        --collapse: Collapses list, showing only experiments
-        --show-param: shows parameters of the experiment
-        --promoted: shows promoted experiments instead of common (unpromoted) ones
-
-        [arguments]
-        experiments: list of experiment names to list; if not given, list all experiments.
-
+        Supports pattern matching for experiment names and listing specific runs using `exp_name/run_name`.
         """
         config = ctx.obj
         try:
@@ -90,7 +105,7 @@ def app():
                 command_defaults = config.get_command_defaults('ls')
                 show_params = command_defaults.get('show_params')
 
-            experiments_data = get_experiments(config, experiments, list_all_runs_default=True, promoted_mode=promoted, sort_by=sort_by, query=query)
+            experiments_data = get_experiments(config, experiments, list_all_runs_default=True, promoted_mode=config.promoted_mode, sort_by=sort_by, query=query)
             print_exp_tree(config, experiments_data, collapse=collapse, show_params=show_params)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
@@ -167,6 +182,8 @@ def app():
     def promote_command(
             ctx: typer.Context,
             force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
+            with_checkpoints: Annotated[bool, typer.Option("--with-checkpoints", "-C", help="Overrides the default and includes the `checkpoints` directory in the promotion.")] = False,
+            with_artifacts: Annotated[bool, typer.Option("--with-artifacts", "-A", help="Overrides the default and includes the `artifacts` directory in the promotion.")] = False,
             experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
     ):
         """
@@ -179,7 +196,7 @@ def app():
         try:
             if not experiments:
                 experiments = run_picker(config.list_all_experiments, "Select experiments to promote", multi=True)
-            promote_experiments(config, experiments, force)
+            promote_experiments(config, experiments, force, with_checkpoints, with_artifacts)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
@@ -190,7 +207,6 @@ def app():
         experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to plot, e.g. experiment_name/run_name")] = None,
         export: Annotated[Optional[str], typer.Option("--export", "-x", help="Export plot to a file")] = None,
         metrics: Annotated[Optional[str], typer.Option("--metrics", "-m", help="Metrics to plot, comma-separated")] = None,
-        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Use promoted experiments")] = False,
         debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False
     ):
         """
@@ -199,15 +215,15 @@ def app():
         config = ctx.obj
         try:
             if not experiment_run:
-                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=promoted)
+                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=config.promoted_mode)
                 experiment_names = [exp.name for exp in experiments]
                 experiment_run = run_picker(experiment_names, "Select an experiment/run to plot")
 
             if experiment_run:
                 if isinstance(experiment_run, list):
-                    experiments_data = get_experiments(config, experiment_run, list_all_runs_default=True, promoted_mode=promoted)
+                    experiments_data = get_experiments(config, experiment_run, list_all_runs_default=True, promoted_mode=config.promoted_mode)
                 else:
-                    experiments_data = get_experiments(config, [experiment_run], list_all_runs_default=True, promoted_mode=promoted)
+                    experiments_data = get_experiments(config, [experiment_run], list_all_runs_default=True, promoted_mode=config.promoted_mode)
                 
                 if not metrics:
                     command_defaults = config.get_command_defaults('plot')
@@ -347,7 +363,6 @@ def app():
     def artifact_ls_command(
         ctx: typer.Context,
         experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to list artifacts from, e.g. experiment_name/run_name")] = None,
-        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Use promoted experiments")] = False,
     ):
         """
         List artifacts for a given run.
@@ -355,7 +370,7 @@ def app():
         config = ctx.obj
         try:
             if not experiment_run:
-                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=promoted)
+                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=config.promoted_mode)
                 # Create a list of experiment/run strings
                 experiment_run_list = []
                 for exp in experiments:
@@ -372,7 +387,7 @@ def app():
                     raise InvalidInputError(f"Invalid experiment/run format: {experiment_run}")
                 
                 exp_name, run_name = match.groups()
-                experiments_data = get_experiments(config, [exp_name], list_all_runs_default=True, promoted_mode=promoted)
+                experiments_data = get_experiments(config, [exp_name], list_all_runs_default=True, promoted_mode=config.promoted_mode)
                 
                 if not experiments_data:
                     raise ExperimentNotFoundError(f"Experiment '{exp_name}' not found.")
@@ -408,7 +423,6 @@ def app():
         ctx: typer.Context,
         experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to cat artifact from, e.g. experiment_name/run_name")] = None,
         filename: Annotated[Optional[str], typer.Argument(help="Filename of the artifact to cat")] = None,
-        promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Use promoted experiments")] = False,
     ):
         """
         Display the content of an artifact.
@@ -416,7 +430,7 @@ def app():
         config = ctx.obj
         try:
             if not experiment_run:
-                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=promoted)
+                experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=config.promoted_mode)
                 experiment_run_list = []
                 for exp in experiments:
                     for run in exp.runs:
@@ -434,7 +448,7 @@ def app():
                 raise InvalidInputError(f"Invalid experiment/run format: {experiment_run}")
 
             exp_name, run_name = match.groups()
-            experiments_data = get_experiments(config, [exp_name], list_all_runs_default=True, promoted_mode=promoted)
+            experiments_data = get_experiments(config, [exp_name], list_all_runs_default=True, promoted_mode=config.promoted_mode)
 
             if not experiments_data:
                 raise ExperimentNotFoundError(f"Experiment '{exp_name}' not found.")

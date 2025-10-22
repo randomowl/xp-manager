@@ -164,15 +164,14 @@ def delete_experiments(
         else:
             raise InvalidInputError("Operation cancelled.")
 
-def _ignore_checkpoints(directory: Path, contents: List[str]) -> List[str]:
-    """ Helper function that skips copying checkpoints folders. Used by shutil.copytree(), in promote_paths().
-    """
-    return ['checkpoints'] if 'checkpoints' in contents else []
+
 
 def promote_experiments(
     config: AppConfig,
     experiment_input: List[str],
-    force: bool = False
+    force: bool = False,
+    with_checkpoints: bool = False,
+    with_artifacts: bool = False
 ):
     """
     Promotes specified experiments or runs to the results folder.
@@ -181,6 +180,8 @@ def promote_experiments(
         config: The application configuration object.
         experiment_input (List[str]): List of experiment/run strings to promote.
         force (bool): If True, promotes without asking for confirmation.
+        with_checkpoints (bool): If True, includes checkpoints in the promotion.
+        with_artifacts (bool): If True, includes artifacts in the promotion.
     """
     if not experiment_input:
         raise InvalidInputError("No experiments provided. Please provide at least one experiment.")
@@ -195,6 +196,21 @@ def promote_experiments(
         print("[yellow]No matching experiments or runs found for promotion.[/yellow]")
         return
 
+    def ignore_func(directory: Path, contents: List[str]) -> List[str]:
+        ignored = []
+        if not with_checkpoints:
+            if 'checkpoints' in contents:
+                ignored.append('checkpoints')
+        
+        promote_defaults = config.get_command_defaults('promote')
+        promote_artifacts_default = promote_defaults.get('promote_artifacts_default', False)
+        
+        if not with_artifacts and not promote_artifacts_default:
+             if 'artifacts' in contents:
+                ignored.append('artifacts')
+        
+        return ignored
+
     if force:
         for source_path in promote_paths_list:
             relative_path = source_path.relative_to(config.logs_dir)
@@ -202,7 +218,7 @@ def promote_experiments(
             if destination_path.exists():
                 print(f"[yellow]Warning: Destination {destination_path} already exists. Skipping.[/yellow]")
                 continue
-            shutil.copytree(source_path, destination_path, ignore=_ignore_checkpoints)
+            shutil.copytree(source_path, destination_path, ignore=ignore_func)
     else:
         print(f'[red]The following experiments/runs will be promoted to {config.results_dir}:[/red]')
         for p in promote_paths_list:
@@ -215,6 +231,6 @@ def promote_experiments(
                 if destination_path.exists():
                     print(f"[yellow]Warning: Destination {destination_path} already exists. Skipping.[/yellow]")
                     continue
-                shutil.copytree(source_path, destination_path, ignore=_ignore_checkpoints)
+                shutil.copytree(source_path, destination_path, ignore=ignore_func)
         else:
             raise InvalidInputError("Operation cancelled.")

@@ -63,19 +63,19 @@
   - [x] 6.7. Implement `-C, --only-checkpoints` option.
   - [x] 6.8. Implement `-A, --only-artifacts` option.
 
-## [ ] 7. Implement `xp promote` Command
-  - [ ] 7.1. Create the `promote` command in `xp_manager/cli.py`.
-  - [ ] 7.2. Implement the logic to copy experiments from `logs_path` to `promoted_logs_path`.
-  - [ ] 7.3. By default, ignore `checkpoints` and `artifacts` directories.
-  - [ ] 7.4. Use the interactive picker if no arguments are provided.
-  - [ ] 7.5. Implement `-f, --force` option to bypass confirmation.
-  - [ ] 7.6. Implement `-C, --with-checkpoints` option.
-  - [ ] 7.7. Implement `-A, --with-artifacts` option, respecting `.xpconfig.toml` rules.
+## [x] 7. Implement `xp promote` Command
+  - [x] 7.1. Create the `promote` command in `xp_manager/cli.py`.
+  - [x] 7.2. Implement the logic to copy experiments from `logs_path` to `promoted_logs_path`.
+  - [x] 7.3. By default, ignore `checkpoints` and `artifacts` directories.
+  - [x] 7.4. Use the interactive picker if no arguments are provided.
+  - [x] 7.5. Implement `-f, --force` option to bypass confirmation.
+  - [x] 7.6. Implement `-C, --with-checkpoints` option.
+  - [x] 7.7. Implement `-A, --with-artifacts` option, respecting `.xpconfig.toml` rules.
 
-## [ ] 8. Global Features and Finalization
-  - [ ] 8.1. Implement the `-p, --promoted` global option to switch between `logs_path` and `promoted_logs_path`.
-  - [ ] 8.2. Implement the main interactive mode (when `xp` is run without subcommands).
-    - [ ] 8.2.1. Launch a fuzzy-finder for experiments and runs.
-    - [ ] 8.2.2. Implement key bindings for `ls`, `plot`, `del`, and `promote`.
-  - [ ] 8.3. Remove the old `xpm` entry point and any associated legacy code.
-  - [ ] 8.4. Review and update all documentation, including the `README.md` and any docstrings.
+## [x] 8. Global Features and Finalization
+  - [x] 8.1. Implement the `-p, --promoted` global option to switch between `logs_path` and `promoted_logs_path`.
+  - [x] 8.2. Implement the main interactive mode (when `xp` is run without subcommands).
+    - [x] 8.2.1. Launch a fuzzy-finder for experiments and runs.
+    - [x] 8.2.2. Implement key bindings for `ls`, `plot`, `del`, and `promote`.
+  - [x] 8.3. Remove the old `xpm` entry point and any associated legacy code.
+  - [x] 8.4. Review and update all documentation, including the `README.md` and any docstrings.
