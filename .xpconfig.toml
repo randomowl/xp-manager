@@ -1,14 +1,63 @@
-#----------------------------------------
-# Configuration for XP manager
-#----------------------------------------
-# Settings for this project
+# XP Manager Default Configuration
 
-#----- General settings -----
-# Whether to use nerd icons
-use_icons = true
+# Path to the directory where experiment logs are stored.
+logs_path = "logs"
 
-#----- Directory Names -----
-# These are the names of the directories that will be created in your project root.
-logs_dir_name = "logs"
-exp_dir_name = "exp"
-tmp_dir_name = "tmp"
+# Path to the directory where promoted experiments are copied.
+promoted_logs_path = "exp"
+
+# --- Command-Specific Defaults ---
+
+[ls]
+# Defines the format for run details in `xp ls`.
+# The output will be "<run_name>: " followed by this formatted string.
+#
+# === Placeholders ===
+# {status_display}      - The run's status (icon or text, based on [ls.status] and data presence).
+# {duration_display}    - The duration of the run (with optional prefix).
+# {checkpoints_display} - The disk usage of the checkpoints directory (with optional prefix).
+# {artifacts_display}   - The disk usage of the artifacts directory (with optional prefix).
+# {created_display}     - The creation timestamp (with optional prefix).
+
+# --- Plain text alternative for run_format (uncomment to use) ---
+run_format = "{status_display} {duration_display} {checkpoints_display} {artifacts_display} {created_display}"
+
+# Prefixes for each display block. These are only shown if the corresponding data is present.
+checkpoints_prefix = " "
+artifacts_prefix = " "
+created_prefix = " "
+duration_prefix = ""
+# --- Plain text prefixes (uncomment to use) ---
+# checkpoints_prefix = "Ckpt: "
+# artifacts_prefix = "Arts: "
+# created_prefix = "Created: "
+# duration_prefix = "Duration: "
+
+# The {status} placeholder in run_format is replaced by a value from this table.
+[ls.status]
+# finished = ""
+# running = ""
+# failed = ""
+# unknown = ""
+
+# --- Plain text alternative for the status map (uncomment to use) ---
+finished = "DONE"
+running = "NOW"
+failed = "X"
+unknown = "?"
+
+
+[del]
+# force = true
+
+[promote]
+# promote_artifacts_default = false
+# promote_artifacts_whitelist = [ ".png", ".log" ]
+
+[plot]
+# metrics = "train_loss,val_loss"
+# export = "plots/latest_run.pdf"
+
+[folder]
+# gui = true
+# gui_command = "my-file-browser %s"

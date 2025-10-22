@@ -113,88 +113,21 @@ def _process_meta_data(meta_file_path: Path, metrics_file_path: Path) -> Dict[st
             _update_meta_file(meta_file_path, info)
     return info
 
-def _parse_status_icon(config: AppConfig, status: str) -> str:
-    """ Replace status words by nerd icons
-    """
-    if config.use_icons_p:
-        match status:
-            case 'finished':
-                check_icon = chr(int('f14a', 16))
-                status = f"[green]{check_icon}[/green]"
-            case 'failed':
-                X_icon = chr(int('f467', 16))
-                status = f"[red]{X_icon}[/red]"
-            case 'running':
-                clock_icon = chr(int('f0954', 16))
-                status = clock_icon
-            case 'unknown':
-                question_icon = chr(int('f059', 16)) # Font Awesome question circle icon
-                status = f"[yellow]{question_icon}[/yellow]"
-            case _:
-                raise InvalidInputError('parse_status_icon: invalid status value.')
-    return status
-
-def _parse_checkpoint_info(config: AppConfig, path: Path) -> str:
-    """ Confirms if checkpoints exist in path, parse icon, and size
-
-    [Args]
-    path (Path): path to checkpoints folder
-
-    [Returns]
-    ckpt_status (str): if checkpoints exist, it is 'ckpt' or a nerd icon showing ckpt
-        else returns empty string
-
+def _get_checkpoint_size(path: Path) -> str:
+    """ Returns the disk usage of the checkpoints folder or an empty string.
     """
     if path.exists() and any(file.suffix == '.ckpt' for file in path.iterdir()):
-        folder_size = _du(path)
-        ckpt_icon = 'ckpt'
-        if config.use_icons_p:
-            ckpt_icon = chr(int('f023b', 16))
-
-        return f"[bright_blue]{ckpt_icon} {folder_size}[/bright_blue]"
+        return _du(path)
     else:
         return ""
 
-def _parse_artifacts_info(config: AppConfig, path: Path) -> str:
-    """ Confirms if artifacts exist in path, parse icon, and size
-
-    [Args]
-    path (Path): path to artifacts folder
-
-    [Returns]
-    artifact_status (str): if artifacts exist, it is 'arts' or a nerd icon showing arts
-        else returns empty string
-
+def _get_artifact_size(path: Path) -> str:
+    """ Returns the disk usage of the artifacts folder or an empty string.
     """
     if path.exists() and any(path.iterdir()):
-        folder_size = _du(path)
-        arts_icon = 'arts'
-        if config.use_icons_p:
-            arts_icon = chr(int('f013', 16))
-
-        return f"[yellow]{arts_icon} {folder_size}[/yellow]"
+        return _du(path)
     else:
         return ""
-
-
-def _parse_created_time(config: AppConfig, created: str) -> str:
-    """ Shows a calendar icon and created time
-    """
-    if config.use_icons_p:
-        calendar_icon = chr(int('f073', 16))
-        return calendar_icon + " " + created
-    return created
-
-def _parse_run_details_string(config: AppConfig, run_obj: Run) -> str:
-    """
-    Prepare the details string for a Run object.
-    """
-    status_icon = _parse_status_icon(config, run_obj.status)
-    created_time = _parse_created_time(config, run_obj.created)
-    checkpoint_info = _parse_checkpoint_info(config, run_obj.path / "checkpoints")
-    artifacts_info = _parse_artifacts_info(config, run_obj.path / "artifacts")
-
-    return f": {status_icon} {run_obj.duration} {checkpoint_info} {artifacts_info} {created_time}"
 
 # --- Main DataStore Functions ---
 
@@ -325,23 +258,8 @@ def _resolve_experiment_tree_and_populate_runs(
             if query and not _evaluate_query(query, hparams_data):
                 continue
 
-            # Calculate details_str before creating the Run object
-            # Temporarily create a Run object to pass to _parse_run_details_string
-            # This is a bit of a hack, but necessary because _parse_run_details_string expects a Run object
-            # A better long-term solution would be to refactor _parse_run_details_string
-            # to accept individual components instead of a Run object.
-            temp_run_for_details = Run(
-                name=run_name,
-                path=run_path,
-                status=meta_data.get('status', 'unknown'),
-                duration=meta_data.get('duration', 'N/A'),
-                created=meta_data.get('created', 'N/A'),
-                checkpoint_info="", # This will be re-calculated inside _parse_run_details_string
-                hyperparameters=hparams_data,
-                metadata=meta_data,
-                details_str="" # Placeholder, will be overwritten
-            )
-            calculated_details_str = _parse_run_details_string(config, temp_run_for_details)
+            checkpoint_size = _get_checkpoint_size(run_path / "checkpoints")
+            artifact_size = _get_artifact_size(run_path / "artifacts")
 
             run_obj = Run(
                 name=run_name,
@@ -350,9 +268,10 @@ def _resolve_experiment_tree_and_populate_runs(
                 duration=meta_data.get('duration', 'N/A'),
                 created=meta_data.get('created', 'N/A'),
                 checkpoint_info="", # This is now handled by calculated_details_str
+                checkpoint_size=checkpoint_size,
+                artifact_size=artifact_size,
                 hyperparameters=hparams_data,
                 metadata=meta_data,
-                details_str=calculated_details_str # Pass the calculated string directly
             )
 
             if sort_by:

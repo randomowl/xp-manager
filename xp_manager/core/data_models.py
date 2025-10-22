@@ -10,9 +10,10 @@ class Run:
     duration: str
     created: str
     checkpoint_info: str
+    checkpoint_size: str = ""
+    artifact_size: str = ""
     hyperparameters: Dict[str, Any] = field(default_factory=dict, hash=False)
     metadata: Dict[str, Any] = field(default_factory=dict, hash=False)
-    details_str: str = "" # To store the formatted details string for display
 
 @dataclass(frozen=True)
 class Experiment:

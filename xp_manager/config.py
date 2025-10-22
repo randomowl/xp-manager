@@ -7,14 +7,30 @@ from pathlib import Path
 
 from xp_manager.core.exceptions import ConfigError
 
+import os
+import shutil
+import tomllib
+import subprocess
+from rich import print
+from pathlib import Path
+import collections.abc
+
+from xp_manager.core.exceptions import ConfigError
+
+def _deep_merge_dicts(d, u):
+    """Recursively merge dictionaries."""
+    for k, v in u.items():
+        if isinstance(v, collections.abc.Mapping):
+            d[k] = _deep_merge_dicts(d.get(k, {}), v)
+        else:
+            d[k] = v
+    return d
+
 class AppConfig:
     def __init__(self):
         self.config = None
         self.project_base_dir = None
-        self.use_icons_p = True
         self.logs_dir = ""
-        self.exp_dir = ""
-        self.tmp_dir = ""
         self.results_dir = ""
         self.list_all_experiments = []
         self.promoted_mode = False
@@ -41,10 +57,9 @@ class AppConfig:
         # Merge project config
         with open(project_config_path, "rb") as f:
             project_config = tomllib.load(f)
-            config.update(project_config)
+            config = _deep_merge_dicts(config, project_config)
 
         self.config = config
-        self.use_icons_p = self.config.get("use_icons", True)
 
     def get_command_defaults(self, command_name: str) -> dict:
         return self.config.get(command_name, {})
@@ -96,18 +111,15 @@ class AppConfig:
     def initialize_config(self):
         self.prompt_dir_creation_if_not_exist("Project base dir", Path(self.project_base_dir))
 
-        self.config.setdefault('logs_dir_name', 'logs')
-        self.config.setdefault('exp_dir_name', 'exp')
-        self.config.setdefault('tmp_dir_name', 'tmp')
+        self.logs_dir = Path(self.project_base_dir) / self.config.get("logs_path", "logs")
+        self.results_dir = Path(self.project_base_dir) / self.config.get("promoted_logs_path", "exp")
 
-        self.logs_dir = Path(self.project_base_dir) / self.config["logs_dir_name"]
-        self.exp_dir = Path(self.project_base_dir) / self.config["exp_dir_name"]
-        self.tmp_dir = self.exp_dir / self.config["tmp_dir_name"]
-        self.results_dir = self.exp_dir / "results/promoted_logs"
+        # Tmp dir for plots, should probably be configurable too
+        self.tmp_dir = self.results_dir / "tmp"
 
         self.prompt_dir_creation_if_not_exist("Logs dir", self.logs_dir)
-        self.prompt_dir_creation_if_not_exist("Experiments dir", self.exp_dir)
-        self.prompt_dir_creation_if_not_exist("Tmp dir", self.tmp_dir)
+        self.prompt_dir_creation_if_not_exist("Promoted logs dir", self.results_dir)
+        self.prompt_dir_creation_if_not_exist("Tmp dir for plots", self.tmp_dir)
 
         self.list_all_experiments = sorted([d.name for d in self.logs_dir.iterdir()
                    if d.is_dir()])

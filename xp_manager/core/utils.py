@@ -1,10 +1,12 @@
 import os
-from rich import print
+import rich.console
+
+console = rich.console.Console()
 
 def print_tree(data):
     """Prints a tree structure from a nested dictionary, skipping the first level."""
     for key, value in data.items():
-        print(f"{key}")
+        console.print(f"{key}", highlight=False)
         print_subtree(value)
 
 def print_subtree(sub_data, prefix=""):
@@ -15,16 +17,16 @@ def print_subtree(sub_data, prefix=""):
         for idx, (key, value) in enumerate(sub_data.items()):
             is_last = idx == len(sub_data) - 1
             connector = "└── " if is_last else "├── "
-            print(f"{prefix}{connector}{key}")
+            console.print(f"{prefix}{connector}{key}", highlight=False)
             child_prefix = f"{prefix}{'    ' if is_last else '│   '}"
             print_subtree(value, child_prefix)
     elif isinstance(sub_data, list):
         for idx, item in enumerate(sub_data):
             is_last = idx == len(sub_data) - 1
             connector = "└── " if is_last else "├── "
-            print(f"{prefix}{connector}{item}")
+            console.print(f"{prefix}{connector}{item}", highlight=False)
             child_prefix = f"{prefix}{'    ' if is_last else '│   '}"
             print_subtree(item, child_prefix)
     else:
         connector = "└── "
-        print(f"{prefix}{connector}{sub_data}")
+        console.print(f"{prefix}{connector}{sub_data}", highlight=False)
