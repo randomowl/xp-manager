@@ -314,24 +314,32 @@ def app():
         dict_tree = {}
         ls_config = config.get_command_defaults('ls')
         run_format = ls_config.get('run_format', "{status_display} {duration_display} {checkpoints_display} {artifacts_display} {created_display}")
-        status_map = ls_config.get('status', {})
-        ls_colors = ls_config.get('colors', {})
-        exp_name_color = ls_colors.get('experiment_name', 'blue')
-        status_colors_config = {
-            "finished": ls_colors.get('status_finished', 'green'),
-            "running": ls_colors.get('status_running', 'yellow'),
-            "failed": ls_colors.get('status_failed', 'red'),
-            "unknown": ls_colors.get('status_unknown', 'gray'),
-        }
-        checkpoints_color = ls_colors.get('checkpoints', 'blue')
-        artifacts_color = ls_colors.get('artifacts', 'cyan')
-        created_color = ls_colors.get('created', 'none')
-        duration_color = ls_colors.get('duration', 'none')
+        exp_name_color = ls_config.get('experiment_name_color', 'blue')
 
-        checkpoints_prefix = ls_config.get('checkpoints_prefix', '')
-        artifacts_prefix = ls_config.get('artifacts_prefix', '')
-        created_prefix = ls_config.get('created_prefix', '')
-        duration_prefix = ls_config.get('duration_prefix', '')
+        status_widget_config = ls_config.get('status', {})
+        status_map = status_widget_config.get('map', {})
+        status_colors_config = {
+            "finished": status_widget_config.get('finished_color', 'green'),
+            "running": status_widget_config.get('running_color', 'yellow'),
+            "failed": status_widget_config.get('failed_color', 'red'),
+            "unknown": status_widget_config.get('unknown_color', 'gray'),
+        }
+
+        duration_widget_config = ls_config.get('duration', {})
+        duration_prefix = duration_widget_config.get('prefix', '')
+        duration_color = duration_widget_config.get('color', 'none')
+
+        checkpoints_widget_config = ls_config.get('checkpoints', {})
+        checkpoints_prefix = checkpoints_widget_config.get('prefix', ' ')
+        checkpoints_color = checkpoints_widget_config.get('color', 'blue')
+
+        artifacts_widget_config = ls_config.get('artifacts', {})
+        artifacts_prefix = artifacts_widget_config.get('prefix', ' ')
+        artifacts_color = artifacts_widget_config.get('color', 'cyan')
+
+        created_widget_config = ls_config.get('created', {})
+        created_prefix = created_widget_config.get('prefix', ' ')
+        created_color = created_widget_config.get('color', 'none')
 
         for exp in experiments:
             exp_name = f"[{exp_name_color}]{exp.name}[/{exp_name_color}]"
@@ -345,21 +353,33 @@ def app():
                         status_display = f"[{status_color}]{status_display}[/{status_color}]"
 
                     duration_display = f"[{duration_color}]{duration_prefix}{run.duration}[/{duration_color}]" if run.duration and run.duration != "N/A" else ""
+
                     checkpoints_display = f"[{checkpoints_color}]{checkpoints_prefix}{run.checkpoint_size}[/{checkpoints_color}]" if run.checkpoint_size else ""
+                    checkpoints_count_display = ""
+                    if checkpoints_widget_config.get('show_count', False) and run.num_checkpoints is not None:
+                        checkpoints_count_display = f"[{checkpoints_color}] ({run.num_checkpoints})[/{checkpoints_color}]"
+
                     artifacts_display = f"[{artifacts_color}]{artifacts_prefix}{run.artifact_size}[/{artifacts_color}]" if run.artifact_size else ""
+                    artifacts_count_display = ""
+                    if artifacts_widget_config.get('show_count', False) and run.num_artifacts is not None:
+                        artifacts_count_display = f"[{artifacts_color}] ({run.num_artifacts})[/{artifacts_color}]"
+
                     created_display = f"[{created_color}]{created_prefix}{run.created}[/{created_color}]" if run.created and run.created != "N/A" else ""
 
                     format_context = {
                         "status_display": status_display,
                         "duration_display": duration_display,
                         "checkpoints_display": checkpoints_display,
+                        "checkpoints_count_display": checkpoints_count_display,
                         "artifacts_display": artifacts_display,
+                        "artifacts_count_display": artifacts_count_display,
                         "created_display": created_display,
                     }
                     
                     # Format the run details string and clean up extra spaces
                     formatted_details = run_format.format(**format_context)
-                    formatted_details = re.sub(r'\s+', ' ', formatted_details).strip()
+
+
 
                     run_print = run.name + ": " + formatted_details
                     

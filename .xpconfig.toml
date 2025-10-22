@@ -18,43 +18,38 @@ promoted_logs_path = "exp"
 # {checkpoints_display} - The disk usage of the checkpoints directory (with optional prefix).
 # {artifacts_display}   - The disk usage of the artifacts directory (with optional prefix).
 # {created_display}     - The creation timestamp (with optional prefix).
+# {checkpoints_count_display} - The number of checkpoints (with optional prefix/suffix).
+# {artifacts_count_display}   - The number of artifacts (with optional prefix/suffix).
 
 # --- Plain text alternative for run_format (uncomment to use) ---
-run_format = "{status_display} {duration_display} {checkpoints_display} {artifacts_display} {created_display}"
+run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display}"
 
-# Prefixes for each display block. These are only shown if the corresponding data is present.
-checkpoints_prefix = " "
-artifacts_prefix = " "
-created_prefix = " "
-duration_prefix = ""
-# --- Plain text prefixes (uncomment to use) ---
-# checkpoints_prefix = "Ckpt: "
-# artifacts_prefix = "Arts: "
-# created_prefix = "Created: "
-# duration_prefix = "Duration: "
+experiment_name_color = "blue" # Color for experiment names
 
-# The {status} placeholder in run_format is replaced by a value from this table.
 [ls.status]
-finished = ""
-running = ""
-failed = ""
-unknown = "?"
-# --- Plain text alternative for the status map (uncomment to use) ---
-# finished = "DONE"
-# running = "NOW"
-# failed = "X"
-# unknown = "?"
+map = { finished = "", running = "", failed = "", unknown = "?" }
+finished_color = "green"
+running_color = "yellow"
+failed_color = "red"
+unknown_color = "gray"
 
-[ls.colors]
-experiment_name = "blue"
-status_finished = "green"
-status_running = "yellow"
-status_failed = "red"
-status_unknown = "gray"
-checkpoints = "blue"
-artifacts = "cyan"
-created = "none"
-duration = "none"
+[ls.duration]
+prefix = ""
+color = "none"
+
+[ls.checkpoints]
+prefix = " "
+color = "blue"
+show_count = true
+
+[ls.artifacts]
+prefix = " "
+color = "cyan"
+show_count = true
+
+[ls.created]
+prefix = " "
+color = "none"
 
 
 [del]

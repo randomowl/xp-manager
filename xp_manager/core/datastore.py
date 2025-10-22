@@ -121,6 +121,14 @@ def _get_checkpoint_size(path: Path) -> str:
     else:
         return ""
 
+def _get_num_checkpoints(path: Path) -> Optional[int]:
+    """ Returns the number of checkpoint files in the checkpoints folder or None.
+    """
+    if path.exists():
+        # Count files with .ckpt extension
+        return sum(1 for file in path.iterdir() if file.is_file() and file.suffix == '.ckpt')
+    return None
+
 def _get_artifact_size(path: Path) -> str:
     """ Returns the disk usage of the artifacts folder or an empty string.
     """
@@ -128,6 +136,13 @@ def _get_artifact_size(path: Path) -> str:
         return _du(path)
     else:
         return ""
+
+def _get_num_artifacts(path: Path) -> Optional[int]:
+    """ Returns the number of artifacts (files/directories) in the artifacts folder or None.
+    """
+    if path.exists():
+        return sum(1 for _ in path.iterdir())
+    return None
 
 # --- Main DataStore Functions ---
 
@@ -258,8 +273,13 @@ def _resolve_experiment_tree_and_populate_runs(
             if query and not _evaluate_query(query, hparams_data):
                 continue
 
-            checkpoint_size = _get_checkpoint_size(run_path / "checkpoints")
-            artifact_size = _get_artifact_size(run_path / "artifacts")
+            checkpoints_path = run_path / "checkpoints"
+            artifacts_path = run_path / "artifacts"
+
+            checkpoint_size = _get_checkpoint_size(checkpoints_path)
+            num_checkpoints = _get_num_checkpoints(checkpoints_path)
+            artifact_size = _get_artifact_size(artifacts_path)
+            num_artifacts = _get_num_artifacts(artifacts_path)
 
             run_obj = Run(
                 name=run_name,
@@ -269,7 +289,9 @@ def _resolve_experiment_tree_and_populate_runs(
                 created=meta_data.get('created', 'N/A'),
                 checkpoint_info="", # This is now handled by calculated_details_str
                 checkpoint_size=checkpoint_size,
+                num_checkpoints=num_checkpoints,
                 artifact_size=artifact_size,
+                num_artifacts=num_artifacts,
                 hyperparameters=hparams_data,
                 metadata=meta_data,
             )

@@ -11,7 +11,9 @@ class Run:
     created: str
     checkpoint_info: str
     checkpoint_size: str = ""
+    num_checkpoints: Optional[int] = None
     artifact_size: str = ""
+    num_artifacts: Optional[int] = None
     hyperparameters: Dict[str, Any] = field(default_factory=dict, hash=False)
     metadata: Dict[str, Any] = field(default_factory=dict, hash=False)
 
