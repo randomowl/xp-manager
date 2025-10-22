@@ -12,26 +12,36 @@ promoted_logs_path = "exp"
 # Defines the format for run details in `xp ls`.
 # The output will be "<run_name>: " followed by this formatted string.
 #
-# === Placeholders ===
-# {status_display}      - The run's status (icon or text, based on [ls.status] and data presence).
-# {duration_display}    - The duration of the run (with optional prefix).
-# {checkpoints_display} - The disk usage of the checkpoints directory (with optional prefix).
-# {artifacts_display}   - The disk usage of the artifacts directory (with optional prefix).
-# {created_display}     - The creation timestamp (with optional prefix).
+# === Widgets ===
+# {status}        - The run's status (icon or text, based on [ls.status] and data presence).
+# {duration}      - The duration of the run (with optional prefix).
+# {checkpoints}   - The disk usage of the checkpoints directory (with optional prefix).
+# {artifacts}     - The disk usage of the artifacts directory (with optional prefix).
+# {created}       - The creation timestamp (with optional prefix).
+# {hyperparam}    - The hyperparameter value (with optional prefix and color).
+# {metric}        - The metric value (with optional prefix and color).
 
-# --- Plain text alternative for run_format (uncomment to use) ---
-run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display} {run_hyperparam_display}"
+
+# default format
+run_format = "{status} {duration} {checkpoints}{checkpoints_count} {artifacts}{artifacts_count} {created}"
 
 # Specifies a hyperparameter key to display directly in the run format line.
 # For example, if set to "lr", the learning rate will appear in the run line.
-# The placeholder {run_hyperparam_display} must be added to run_format for it to appear.
-run_hyperparam = ""
+[ls.hyperparam]
+name = "lr"
+color = "magenta"
 
-experiment_name_color = "blue" # Color for experiment names
+[ls.experiment_name]
+color = "blue" # Color for experiment names
 
 [ls.query]
-# hyperparam = "" # Specifies a hyperparameter key to display directly in the run format line.
+hyperparam = "" # Specifies a hyperparameter key to display directly in the run format line.
 color = "magenta" # Color for the displayed hyperparameter.
+
+[ls.metric]
+name = "val_acc"  # The name of the metric to display.
+mode = "best"     # "best" or "last". "best" is max for now.
+color = "yellow"
 
 
 [del]

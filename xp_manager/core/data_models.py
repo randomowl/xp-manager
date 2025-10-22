@@ -16,6 +16,7 @@ class Run:
     num_artifacts: Optional[int] = None
     hyperparameters: Dict[str, Any] = field(default_factory=dict, hash=False)
     metadata: Dict[str, Any] = field(default_factory=dict, hash=False)
+    metric: Optional[float] = field(default=None, hash=False)
 
 @dataclass(frozen=True)
 class Experiment:

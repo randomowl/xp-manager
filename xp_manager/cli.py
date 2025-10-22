@@ -315,9 +315,15 @@ def app():
         """
         dict_tree = {}
         ls_config = config.get_command_defaults('ls')
-        run_format = ls_config.get('run_format', "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display} {run_hyperparam_display}")
-        exp_name_color = ls_config.get('experiment_name_color', 'blue')
-        run_hyperparam_key = ls_config.get('query', {}).get('hyperparam', '')
+        run_format = ls_config.get('run_format', "{status} {duration} {checkpoints}{checkpoints_count} {artifacts}{artifacts_count} {created}")
+
+        experiment_name_widget_config = ls_config.get('experiment_name', {})
+        exp_name_color = experiment_name_widget_config.get('color', 'blue')
+
+        hyperparam_widget_config = ls_config.get('hyperparam', {})
+        hyperparam_name = hyperparam_widget_config.get('name', '')
+        hyperparam_color = hyperparam_widget_config.get('color', 'magenta')
+        hyperparam_prefix = hyperparam_widget_config.get('prefix', '')
 
         status_widget_config = ls_config.get('status', {})
         status_map = status_widget_config.get('map', {})
@@ -344,48 +350,56 @@ def app():
         created_prefix = created_widget_config.get('prefix', ' ')
         created_color = created_widget_config.get('color', 'none')
 
+        metric_widget_config = ls_config.get('metric', {})
+        metric_name = metric_widget_config.get('name', '')
+        metric_color = metric_widget_config.get('color', 'yellow')
+
         for exp in experiments:
             exp_name = f"[{exp_name_color}]{exp.name}[/{exp_name_color}]"
             if not collapse:
                 run_dict_tree = {}
                 for run in exp.runs:
                     # Build conditional display strings
-                    status_display = status_map.get(run.status, run.status)
+                    status = status_map.get(run.status, run.status)
                     status_color = status_colors_config.get(run.status)
                     if status_color:
-                        status_display = f"[{status_color}]{status_display}[/{status_color}]"
+                        status = f"[{status_color}]{status}[/{status_color}]"
 
-                    duration_display = f"[{duration_color}]{duration_prefix}{run.duration}[/{duration_color}]" if run.duration and run.duration != "N/A" else ""
+                    duration = f"[{duration_color}]{duration_prefix}{run.duration}[/{duration_color}]" if run.duration and run.duration != "N/A" else ""
 
-                    checkpoints_display = f"[{checkpoints_color}]{checkpoints_prefix}{run.checkpoint_size}[/{checkpoints_color}]" if run.checkpoint_size else ""
-                    checkpoints_count_display = ""
+                    checkpoints = f"[{checkpoints_color}]{checkpoints_prefix}{run.checkpoint_size}[/{checkpoints_color}]" if run.checkpoint_size else ""
+                    checkpoints_count = ""
                     if checkpoints_widget_config.get('show_count', False) and run.num_checkpoints is not None:
-                        checkpoints_count_display = f"[{checkpoints_color}] ({run.num_checkpoints})[/{checkpoints_color}]"
+                        checkpoints_count = f"[{checkpoints_color}] ({run.num_checkpoints})[/{checkpoints_color}]"
 
-                    artifacts_display = f"[{artifacts_color}]{artifacts_prefix}{run.artifact_size}[/{artifacts_color}]" if run.artifact_size else ""
-                    artifacts_count_display = ""
+                    artifacts = f"[{artifacts_color}]{artifacts_prefix}{run.artifact_size}[/{artifacts_color}]" if run.artifact_size else ""
+                    artifacts_count = ""
                     if artifacts_widget_config.get('show_count', False) and run.num_artifacts is not None:
-                        artifacts_count_display = f"[{artifacts_color}] ({run.num_artifacts})[/{artifacts_color}]"
+                        artifacts_count = f"[{artifacts_color}] ({run.num_artifacts})[/{artifacts_color}]"
 
-                    created_display = f"[{created_color}]{created_prefix}{run.created}[/{created_color}]" if run.created and run.created != "N/A" else ""
+                    created = f"[{created_color}]{created_prefix}{run.created}[/{created_color}]" if run.created and run.created != "N/A" else ""
 
-                    run_hyperparam_display = ""
-                    if run_hyperparam_key:
-                        if run.hyperparameters and run_hyperparam_key in run.hyperparameters:
-                            run_hyperparam_color = ls_config.get('query', {}).get('color', 'magenta')
-                            run_hyperparam_display = f"[{run_hyperparam_color}]{run_hyperparam_key}={run.hyperparameters[run_hyperparam_key]}[/{run_hyperparam_color}]"
-                        else:
-                            raise InvalidInputError(f"Hyperparameter '{run_hyperparam_key}' not found in run '{run.name}'. Please check your `ls.query.hyperparam` setting in `.xpconfig.toml`.")
+                    hyperparam = ""
+                    if hyperparam_name:
+                        if run.hyperparameters and hyperparam_name in run.hyperparameters:
+                            hyperparam = f"[{hyperparam_color}]{hyperparam_name}={run.hyperparameters[hyperparam_name]}[/{hyperparam_color}]"
+                        # If hyperparam_name is set but not found in run.hyperparameters, display nothing.
+                        # else: hyperparam remains an empty string
+
+                    metric = ""
+                    if run.metric is not None and metric_name:
+                        metric = f"[{metric_color}]{metric_name}={run.metric:.4f}[/{metric_color}]"
 
                     format_context = {
-                        "status_display": status_display,
-                        "duration_display": duration_display,
-                        "checkpoints_display": checkpoints_display,
-                        "checkpoints_count_display": checkpoints_count_display,
-                        "artifacts_display": artifacts_display,
-                        "artifacts_count_display": artifacts_count_display,
-                        "created_display": created_display,
-                        "run_hyperparam_display": run_hyperparam_display,
+                        "status": status,
+                        "duration": duration,
+                        "checkpoints": checkpoints,
+                        "checkpoints_count": checkpoints_count,
+                        "artifacts": artifacts,
+                        "artifacts_count": artifacts_count,
+                        "created": created,
+                        "hyperparam": hyperparam,
+                        "metric": metric,
                     }
                     
                     # Format the run details string and clean up extra spaces

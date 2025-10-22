@@ -235,6 +235,12 @@ def _resolve_experiment_tree_and_populate_runs(
         list: A list of populated `Experiment` objects.
     """
     resolved_experiments: List[Experiment] = []
+
+    ls_config = config.get_command_defaults('ls')
+    metric_config = ls_config.get('metric', {})    
+    metric_name = metric_config.get('name')
+    metric_mode = metric_config.get('mode', 'best')
+
     for item in parsed_input:
         exp_name = item['exp_name']
         requested_runs = item['runs']
@@ -281,6 +287,15 @@ def _resolve_experiment_tree_and_populate_runs(
             artifact_size = _get_artifact_size(artifacts_path)
             num_artifacts = _get_num_artifacts(artifacts_path)
 
+            metric_value = None
+            if metric_name:
+                metrics = _read_metrics(metrics_file_path)
+                if metric_name in metrics and metrics[metric_name]:
+                    if metric_mode == 'last':
+                        metric_value = metrics[metric_name][-1]
+                    else: # best
+                        metric_value = max(metrics[metric_name])
+
             run_obj = Run(
                 name=run_name,
                 path=run_path,
@@ -294,6 +309,7 @@ def _resolve_experiment_tree_and_populate_runs(
                 num_artifacts=num_artifacts,
                 hyperparameters=hparams_data,
                 metadata=meta_data,
+                metric=metric_value,
             )
 
             if sort_by:

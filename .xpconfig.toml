@@ -12,48 +12,36 @@ promoted_logs_path = "exp"
 # Defines the format for run details in `xp ls`.
 # The output will be "<run_name>: " followed by this formatted string.
 #
-# === Placeholders ===
-# {status_display}      - The run's status (icon or text, based on [ls.status] and data presence).
-# {duration_display}    - The duration of the run (with optional prefix).
-# {checkpoints_display} - The disk usage of the checkpoints directory (with optional prefix).
-# {artifacts_display}   - The disk usage of the artifacts directory (with optional prefix).
-# {created_display}     - The creation timestamp (with optional prefix).
-# {checkpoints_count_display} - The number of checkpoints (with optional prefix/suffix).
-# {artifacts_count_display}   - The number of artifacts (with optional prefix/suffix).
+# === Widgets ===
+# {status}        - The run's status (icon or text, based on [ls.status] and data presence).
+# {duration}      - The duration of the run (with optional prefix).
+# {checkpoints}   - The disk usage of the checkpoints directory (with optional prefix).
+# {artifacts}     - The disk usage of the artifacts directory (with optional prefix).
+# {created}       - The creation timestamp (with optional prefix).
+# {hyperparam}    - The hyperparameter value (with optional prefix and color).
+# {metric}        - The metric value (with optional prefix and color).
 
-# --- Plain text alternative for run_format (uncomment to use) ---
-run_format = "{status_display} {duration_display} {checkpoints_display}{checkpoints_count_display} {artifacts_display}{artifacts_count_display} {created_display} {run_hyperparam_display}"
 
-experiment_name_color = "blue" # Color for experiment names
+# default format
+run_format = "{status} {duration} {checkpoints}{checkpoints_count} {artifacts}{artifacts_count} {created}"
+
+# Specifies a hyperparameter key to display directly in the run format line.
+# For example, if set to "lr", the learning rate will appear in the run line.
+[ls.hyperparam]
+name = "lr"
+color = "magenta"
+
+[ls.experiment_name]
+color = "blue" # Color for experiment names
 
 [ls.query]
-# hyperparam = "lr" # Specifies a hyperparameter key to display directly in the run format line.
+hyperparam = "" # Specifies a hyperparameter key to display directly in the run format line.
 color = "magenta" # Color for the displayed hyperparameter.
 
-[ls.status]
-map = { finished = "", running = "", failed = "", unknown = "?" }
-finished_color = "green"
-running_color = "yellow"
-failed_color = "red"
-unknown_color = "gray"
-
-[ls.duration]
-prefix = ""
-color = "none"
-
-[ls.checkpoints]
-prefix = " "
-color = "blue"
-show_count = true
-
-[ls.artifacts]
-prefix = " "
-color = "cyan"
-show_count = true
-
-[ls.created]
-prefix = " "
-color = "none"
+[ls.metric]
+name = "val_acc"  # The name of the metric to display.
+mode = "best"     # "best" or "last". "best" is max for now.
+color = "yellow"
 
 
 [del]
