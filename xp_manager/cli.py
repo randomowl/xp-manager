@@ -47,47 +47,46 @@ def y_or_n(question: str) -> bool:
 def app():
     config = AppConfig()
     typer_app = typer.Typer(
-        no_args_is_help=False, 
+        no_args_is_help=True, 
         help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n',
         context_settings={"help_option_names": ["--help", "-h"]},
     )
 
-    @typer_app.callback(invoke_without_command=True)
+    @typer_app.callback()
     def main(ctx: typer.Context, promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False):
         """
         This is called in the app() as a main logic.
         """
         config.promoted_mode = promoted
         ctx.obj = config
-        if ctx.invoked_subcommand is None:
-            interactive_mode(config)
 
-    def interactive_mode(config: AppConfig):
-        """Launches the main interactive mode."""
+
+
+    def _complete_experiments_and_runs(ctx: typer.Context, incomplete: str):
+        config = ctx.obj or AppConfig()
         experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=config.promoted_mode)
-        experiment_run_list = []
+        
+        completions = []
         for exp in experiments:
-            experiment_run_list.append(exp.name)
+            if exp.name.startswith(incomplete):
+                completions.append(exp.name)
             for run in exp.runs:
-                experiment_run_list.append(f"{exp.name}/{run.name}")
+                run_str = f"{exp.name}/{run.name}"
+                if run_str.startswith(incomplete):
+                    completions.append(run_str)
+        return completions
 
-        bindings = [
-            "ctrl-l:execute(xp ls {})+abort",
-            "ctrl-g:execute(xp plot {})+abort",
-            "ctrl-d:execute(xp del {})+abort",
-            "ctrl-p:execute(xp promote {})+abort",
-        ]
-
-        run_picker(experiment_run_list, "Select an experiment/run", bindings=bindings)
-
-
-
-    def complete_experiments(ctx: typer.Context, incomplete: str):
-        experiments = ctx.params.get("experiments") or []
-        print(incomplete)
-        for exp in config.list_all_experiments:
-            if exp.startswith(incomplete) and exp not in experiments:
-                yield exp                  
+    def _complete_runs_only(ctx: typer.Context, incomplete: str):
+        config = ctx.obj or AppConfig()
+        experiments = get_experiments(config, list_all_runs_default=True, promoted_mode=config.promoted_mode)
+        
+        completions = []
+        for exp in experiments:
+            for run in exp.runs:
+                run_str = f"{exp.name}/{run.name}"
+                if run_str.startswith(incomplete):
+                    completions.append(run_str)
+        return completions
 
     @typer_app.command(name="ls")
     def list_command(
@@ -96,7 +95,7 @@ def app():
             show_params: Annotated[Optional[str], typer.Option("--show-params", "-s", help="Shows hyperparameters for each run, e.g. --show-params all or --show-params lr,batch_size")] = None,
             sort_by: Annotated[Optional[str], typer.Option("--sort-by", help="Sorts runs by a metric, e.g. --sort-by val_acc")] = None,
             query: Annotated[Optional[str], typer.Option("--query", "-q", help="Filters runs based on hyperparameter expression, e.g. --query \"optimizer == 'Adam' and lr > 0.001\"")] = None,
-            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
+            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=_complete_experiments_and_runs)] = None
     ):
         """
         List experiments and their runs.
@@ -121,8 +120,8 @@ def app():
             force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
             perm_remove: bool = typer.Option(False, "--perm-remove", "-R", help="Permanently removing rather than trashing"),
             only_checkpoints: bool = typer.Option(False, "--only-checkpoints", "-C", help="Deletes only checkpoints, leaving experiment"),
-            only_artifacts: bool = typer.Option(False, "--only-artifacts", "-A", help="Deletes only artifacts, leaving experiment"),
-            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
+            only_artifacts: Annotated[bool, typer.Option("--only-artifacts", "-A", help="Deletes only artifacts, leaving experiment")] = False,
+            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=_complete_experiments_and_runs)] = None
     ):
         """
         Trash experiments/runs
@@ -188,7 +187,7 @@ def app():
             force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
             with_checkpoints: Annotated[bool, typer.Option("--with-checkpoints", "-C", help="Overrides the default and includes the `checkpoints` directory in the promotion.")] = False,
             with_artifacts: Annotated[bool, typer.Option("--with-artifacts", "-A", help="Overrides the default and includes the `artifacts` directory in the promotion.")] = False,
-            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
+            experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=_complete_experiments_and_runs)] = None
     ):
         """
         Copy experiments/runs to the results folder
@@ -208,7 +207,7 @@ def app():
     @typer_app.command(name="plot")
     def plot_command(
         ctx: typer.Context,
-        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to plot, e.g. experiment_name/run_name")] = None,
+        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to plot, e.g. experiment_name/run_name", autocompletion=_complete_runs_only)] = None,
         export: Annotated[Optional[str], typer.Option("--export", "-x", help="Export plot to a file")] = None,
         metrics: Annotated[Optional[str], typer.Option("--metrics", "-m", help="Metrics to plot, comma-separated")] = None,
         debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False
@@ -265,7 +264,7 @@ def app():
     @typer_app.command(name="folder")
     def folder_command(
             ctx: typer.Context,
-            experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to open the folder, e.g. experiment_name/run_name")] = None,
+            experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to open the folder, e.g. experiment_name/run_name", autocompletion=_complete_runs_only)] = None,
             gui: Annotated[bool, typer.Option("--gui", "-g", help="Opens the folder in the system\'s file explorer")] = False,
     ):
         """
@@ -440,7 +439,7 @@ def app():
     @artifact_app.command(name="ls")
     def artifact_ls_command(
         ctx: typer.Context,
-        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to list artifacts from, e.g. experiment_name/run_name")] = None,
+        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to list artifacts from, e.g. experiment_name/run_name", autocompletion=_complete_runs_only)] = None,
     ):
         """
         List artifacts for a given run.
@@ -499,7 +498,7 @@ def app():
     @artifact_app.command(name="cat")
     def artifact_cat_command(
         ctx: typer.Context,
-        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to cat artifact from, e.g. experiment_name/run_name")] = None,
+        experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to cat artifact from, e.g. experiment_name/run_name", autocompletion=_complete_runs_only)] = None,
         filename: Annotated[Optional[str], typer.Argument(help="Filename of the artifact to cat")] = None,
     ):
         """
