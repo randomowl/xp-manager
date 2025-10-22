@@ -53,15 +53,15 @@
     - [x] 5.3.2. Use interactive pickers if arguments are missing.
     - [x] 5.3.3. Integrate with `bat` for syntax highlighting if available (`command -v bat`). Fallback to `cat`.
 
-## [ ] 6. Implement `xp del` Command
-  - [ ] 6.1. Create the `del` command in `xp_manager/cli.py`.
-  - [ ] 6.2. Use `core.services.delete_experiments` for the deletion logic.
-  - [ ] 6.3. Implement a confirmation prompt showing what will be deleted.
-  - [ ] 6.4. Use the interactive picker for multi-selection if no arguments are provided.
-  - [ ] 6.5. Implement `-f, --force` option to bypass confirmation.
-  - [ ] 6.6. Implement `-R, --perm-remove` option for permanent deletion.
-  - [ ] 6.7. Implement `-C, --only-checkpoints` option.
-  - [ ] 6.8. Implement `-A, --only-artifacts` option.
+## [x] 6. Implement `xp del` Command
+  - [x] 6.1. Create the `del` command in `xp_manager/cli.py`.
+  - [x] 6.2. Use `core.services.delete_experiments` for the deletion logic.
+  - [x] 6.3. Implement a confirmation prompt showing what will be deleted.
+  - [x] 6.4. Use the interactive picker for multi-selection if no arguments are provided.
+  - [x] 6.5. Implement `-f, --force` option to bypass confirmation.
+  - [x] 6.6. Implement `-R, --perm-remove` option for permanent deletion.
+  - [x] 6.7. Implement `-C, --only-checkpoints` option.
+  - [x] 6.8. Implement `-A, --only-artifacts` option.
 
 ## [ ] 7. Implement `xp promote` Command
   - [ ] 7.1. Create the `promote` command in `xp_manager/cli.py`.

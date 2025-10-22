@@ -18,7 +18,8 @@ from xp_manager.core.datastore import get_experiments # To resolve paths
 def _generate_experiment_paths(
     config: AppConfig,
     experiments: List[Experiment],
-    only_ckpt: bool = False
+    only_ckpt: bool = False,
+    only_artifacts: bool = False
 ) -> List[Path]:
     """
     Generates absolute file paths for experiments and runs based on Experiment objects.
@@ -27,10 +28,14 @@ def _generate_experiment_paths(
         config: The application configuration object.
         experiments (List[Experiment]): List of Experiment objects.
         only_ckpt (bool): If true, append checkpoint to paths.
+        only_artifacts (bool): If true, append artifacts to paths.
 
     Returns:
         list: The list of generated paths.
     """
+    if only_ckpt and only_artifacts:
+        raise InvalidInputError("Cannot specify both --only-checkpoints and --only-artifacts.")
+
     paths: List[Path] = []
     for exp in experiments:
         if exp.runs:
@@ -39,6 +44,10 @@ def _generate_experiment_paths(
                     ckpt_path = run.path / "checkpoints"
                     if ckpt_path.exists():
                         paths.append(ckpt_path)
+                elif only_artifacts:
+                    artifacts_path = run.path / "artifacts"
+                    if artifacts_path.exists():
+                        paths.append(artifacts_path)
                 else:
                     paths.append(run.path)
         else:
@@ -50,11 +59,20 @@ def _generate_experiment_paths(
                         ckpt_path = run_dir / "checkpoints"
                         if ckpt_path.exists():
                             paths.append(ckpt_path)
+            elif only_artifacts:
+                # Find all artifact paths within this experiment
+                for run_dir in exp.path.iterdir():
+                    if run_dir.is_dir():
+                        artifacts_path = run_dir / "artifacts"
+                        if artifacts_path.exists():
+                            paths.append(artifacts_path)
             else:
                 paths.append(exp.path)
 
     if only_ckpt and not paths:
         raise ExperimentNotFoundError('The experiment(s) have no checkpoints to be removed')
+    if only_artifacts and not paths:
+        raise ExperimentNotFoundError('The experiment(s) have no artifacts to be removed')
 
     return paths
 
@@ -96,7 +114,8 @@ def delete_experiments(
     experiment_input: List[str],
     force: bool = False,
     perm_remove: bool = False,
-    only_checkpoints: bool = False
+    only_checkpoints: bool = False,
+    only_artifacts: bool = False
 ):
     """
     Deletes specified experiments or runs.
@@ -107,6 +126,7 @@ def delete_experiments(
         force (bool): If True, deletes without asking for confirmation.
         perm_remove (bool): If True, permanently removes rather than trashing.
         only_checkpoints (bool): If True, deletes only checkpoints.
+        only_artifacts (bool): If True, deletes only artifacts.
     """
     if not experiment_input:
         raise InvalidInputError("No experiments provided. Please provide at least one experiment or use 'all'.")
@@ -116,7 +136,7 @@ def delete_experiments(
     experiments_to_delete = get_experiments(config, experiment_input, list_all_runs_default=True)
 
     # Generate the actual file paths
-    del_paths = _generate_experiment_paths(config, experiments_to_delete, only_checkpoints=only_checkpoints)
+    del_paths = _generate_experiment_paths(config, experiments_to_delete, only_ckpt=only_checkpoints, only_artifacts=only_artifacts)
 
     if not del_paths:
         print("[yellow]No matching experiments or runs found for deletion.[/yellow]")
@@ -128,6 +148,8 @@ def delete_experiments(
     else:
         if only_checkpoints:
             print('[red]CHECKPOINTS of the following experiments/runs will be deleted:[/red]')
+        elif only_artifacts:
+            print('[red]ARTIFACTS of the following experiments/runs will be deleted:[/red]')
         else:
             print('[red]The following experiments/runs will be deleted:[/red]')
 

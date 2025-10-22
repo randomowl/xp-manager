@@ -102,6 +102,7 @@ def app():
             force: Annotated[bool, typer.Option("--force", "-f", help="Deletes without asking questions")] = False,
             perm_remove: bool = typer.Option(False, "--perm-remove", "-R", help="Permanently removing rather than trashing"),
             only_checkpoints: bool = typer.Option(False, "--only-checkpoints", "-C", help="Deletes only checkpoints, leaving experiment"),
+            only_artifacts: bool = typer.Option(False, "--only-artifacts", "-A", help="Deletes only artifacts, leaving experiment"),
             experiments: Annotated[Optional[List[str]], typer.Argument(help="""Experiments ("all" for deleting all experiments)""", autocompletion=complete_experiments)] = None
     ):
         """
@@ -128,7 +129,7 @@ def app():
                 experiments = run_picker(config.list_all_experiments, "Select experiments to delete", multi=True)
             
             if experiments:
-                delete_experiments(config, experiments, force, perm_remove, only_checkpoints)
+                delete_experiments(config, experiments, force, perm_remove, only_checkpoints, only_artifacts)
 
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
@@ -176,6 +177,8 @@ def app():
         """
         config = ctx.obj
         try:
+            if not experiments:
+                experiments = run_picker(config.list_all_experiments, "Select experiments to promote", multi=True)
             promote_experiments(config, experiments, force)
         except XpManagerError as e:
             print(Panel(str(e), title="Error", border_style="red", expand=False))
