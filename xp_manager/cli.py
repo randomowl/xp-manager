@@ -46,14 +46,17 @@ def y_or_n(question: str) -> bool:
 
 def app():
     config = AppConfig()
-    typer_app = typer.Typer(no_args_is_help=False, help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n')
+    typer_app = typer.Typer(
+        no_args_is_help=False, 
+        help='XP Experiment Manager: Facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.\n\n',
+        context_settings={"help_option_names": ["--help", "-h"]},
+    )
 
     @typer_app.callback(invoke_without_command=True)
     def main(ctx: typer.Context, promoted: Annotated[bool, typer.Option("--promoted", "-p", help="Shows promoted experiments instead of common (unpromoted) ones")] = False):
         """
         This is called in the app() as a main logic.
         """
-        ctx.help_option_names = ['--help', '-h']
         config.promoted_mode = promoted
         ctx.obj = config
         if ctx.invoked_subcommand is None:
