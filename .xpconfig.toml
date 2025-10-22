@@ -35,16 +35,26 @@ duration_prefix = ""
 
 # The {status} placeholder in run_format is replaced by a value from this table.
 [ls.status]
-# finished = ""
-# running = ""
-# failed = ""
-# unknown = ""
-
-# --- Plain text alternative for the status map (uncomment to use) ---
-finished = "DONE"
-running = "NOW"
-failed = "X"
+finished = ""
+running = ""
+failed = ""
 unknown = "?"
+# --- Plain text alternative for the status map (uncomment to use) ---
+# finished = "DONE"
+# running = "NOW"
+# failed = "X"
+# unknown = "?"
+
+[ls.colors]
+experiment_name = "blue"
+status_finished = "green"
+status_running = "yellow"
+status_failed = "red"
+status_unknown = "gray"
+checkpoints = "blue"
+artifacts = "cyan"
+created = "none"
+duration = "none"
 
 
 [del]

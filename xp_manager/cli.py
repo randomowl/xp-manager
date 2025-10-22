@@ -315,36 +315,39 @@ def app():
         ls_config = config.get_command_defaults('ls')
         run_format = ls_config.get('run_format', "{status_display} {duration_display} {checkpoints_display} {artifacts_display} {created_display}")
         status_map = ls_config.get('status', {})
-        status_colors = {
-            "finished": "green",
-            "running": "yellow",
-            "failed": "red",
-            "unknown": "gray",
+        ls_colors = ls_config.get('colors', {})
+        exp_name_color = ls_colors.get('experiment_name', 'blue')
+        status_colors_config = {
+            "finished": ls_colors.get('status_finished', 'green'),
+            "running": ls_colors.get('status_running', 'yellow'),
+            "failed": ls_colors.get('status_failed', 'red'),
+            "unknown": ls_colors.get('status_unknown', 'gray'),
         }
-        display_colors = {
-            "checkpoints": "blue",
-            "artifacts": "cyan",
-        }
+        checkpoints_color = ls_colors.get('checkpoints', 'blue')
+        artifacts_color = ls_colors.get('artifacts', 'cyan')
+        created_color = ls_colors.get('created', 'none')
+        duration_color = ls_colors.get('duration', 'none')
+
         checkpoints_prefix = ls_config.get('checkpoints_prefix', '')
         artifacts_prefix = ls_config.get('artifacts_prefix', '')
         created_prefix = ls_config.get('created_prefix', '')
         duration_prefix = ls_config.get('duration_prefix', '')
 
         for exp in experiments:
-            exp_name = f"[blue]{exp.name}[/blue]"
+            exp_name = f"[{exp_name_color}]{exp.name}[/{exp_name_color}]"
             if not collapse:
                 run_dict_tree = {}
                 for run in exp.runs:
                     # Build conditional display strings
                     status_display = status_map.get(run.status, run.status)
-                    status_color = status_colors.get(run.status)
+                    status_color = status_colors_config.get(run.status)
                     if status_color:
                         status_display = f"[{status_color}]{status_display}[/{status_color}]"
 
-                    duration_display = f"{duration_prefix}{run.duration}" if run.duration and run.duration != "N/A" else ""
-                    checkpoints_display = f"[{display_colors['checkpoints']}]{checkpoints_prefix}{run.checkpoint_size}[/{display_colors['checkpoints']}]" if run.checkpoint_size else ""
-                    artifacts_display = f"[{display_colors['artifacts']}]{artifacts_prefix}{run.artifact_size}[/{display_colors['artifacts']}]" if run.artifact_size else ""
-                    created_display = f"{created_prefix}{Text(run.created, style='none')}" if run.created and run.created != "N/A" else ""
+                    duration_display = f"[{duration_color}]{duration_prefix}{run.duration}[/{duration_color}]" if run.duration and run.duration != "N/A" else ""
+                    checkpoints_display = f"[{checkpoints_color}]{checkpoints_prefix}{run.checkpoint_size}[/{checkpoints_color}]" if run.checkpoint_size else ""
+                    artifacts_display = f"[{artifacts_color}]{artifacts_prefix}{run.artifact_size}[/{artifacts_color}]" if run.artifact_size else ""
+                    created_display = f"[{created_color}]{created_prefix}{run.created}[/{created_color}]" if run.created and run.created != "N/A" else ""
 
                     format_context = {
                         "status_display": status_display,
