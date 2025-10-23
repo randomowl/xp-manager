@@ -210,10 +210,15 @@ def app():
         experiment_run: Annotated[Optional[str], typer.Argument(help="Experiment/run to plot, e.g. experiment_name/run_name", autocompletion=_complete_runs_only)] = None,
         export: Annotated[Optional[str], typer.Option("--export", "-x", help="Export plot to a file")] = None,
         metrics: Annotated[Optional[str], typer.Option("--metrics", "-m", help="Metrics to plot, comma-separated")] = None,
-        debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False
+        debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False,
+        gui: Annotated[bool, typer.Option("--gui", "-g", help="Display plot using Matplotlib GUI instead of TUI.")] = False
     ):
         """
         Plot metrics for experiments/runs.
+
+        If no metric is specified with -m/--metrics, the first available metric
+        in the metrics.csv file (excluding X-axis candidates like 'epoch' or 'step')
+        will be plotted by default.
         """
         config = ctx.obj
         try:
@@ -232,7 +237,9 @@ def app():
                     command_defaults = config.get_command_defaults('plot')
                     metrics = command_defaults.get('metrics')
 
-                if export:
+                if gui:
+                    display_matplotlib_plot(config, experiments_data, metrics, config.plot_xlabel, config.plot_x_axis_candidates)
+                elif export:
                     if export == True: # Flag present but no value
                         export_path = config.get_command_defaults('plot').get('export')
                         if not export_path:
@@ -243,9 +250,16 @@ def app():
                     if not export_path:
                         raise InvalidInputError("No export path provided.")
                     
-                    
-                    command_str = "xp plot " + " ".join(sys.argv[2:]) # Reconstruct the command string
-                    print_plot(experiments_data, metrics, export_path, command_str, Path(config.project_base_dir))
+                    command_str = "xp plot " + " ".join(sys.argv[2:])
+                    generate_and_save_plot(
+                        experiments_data, 
+                        metrics, 
+                        export_path, 
+                        command_str, 
+                        Path(config.project_base_dir),
+                        config.plot_xlabel,
+                        config.plot_x_axis_candidates
+                    )
                     print(f"Plot exported to {export_path}")
                 else:
                     plot_tui_main(experiments_data, metrics=metrics, debug=debug)
@@ -254,11 +268,20 @@ def app():
             print(Panel(str(e), title="Error", border_style="red", expand=False))
             raise typer.Exit(code=1)
 
-    def print_plot(experiments: List[Experiment], metrics: Optional[str], export_path: str, command_str: str, project_root: Path):
+    def display_matplotlib_plot(config: AppConfig, experiments: List[Experiment], metrics: Optional[str], plot_xlabel: str, plot_x_axis_candidates: List[str]):
         """
-        Generates and saves a plot of metrics for given experiments.
+        Generates and displays a plot of metrics for given experiments using Matplotlib.
         """
-        generate_and_save_plot(experiments, metrics, export_path, command_str, Path(config.project_base_dir))
+        generate_and_save_plot(
+            experiments, 
+            metrics, 
+            None, 
+            "", 
+            Path(config.project_base_dir), 
+            plot_xlabel, 
+            plot_x_axis_candidates, 
+            display_only=True
+        )
 
 
     @typer_app.command(name="folder")

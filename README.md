@@ -88,8 +88,9 @@ Get the folder path of an experiment/run.
 
 Generate, export, or visualize plots of run metrics.
 
+- `-g, --gui`: Display the plot in a Matplotlib GUI window instead of the terminal TUI.
 - `-x, --export [filepath]`: Export the plot to a file.
-- `-m, --metrics <metrics>`: Comma-separated list of metrics to plot.
+- `-m, --metrics <metrics>`: Comma-separated list of metrics to plot. If not specified, the first available metric will be plotted by default.
 
 ### `xp artifact`
 

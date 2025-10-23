@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import csv
+from pathlib import Path
 from textual.reactive import var
 from textual_plotext import PlotextPlot
 from typing import List, Dict, Tuple
 import matplotlib.pyplot as plt
 import pandas as pd
 import os
+from rich import print
+from rich.panel import Panel
+
 
 class ExperimentPlot(PlotextPlot):
     """A widget for plotting experiment data."""
@@ -89,11 +93,23 @@ class ExperimentPlot(PlotextPlot):
         self.plt.xlabel(self._x_label)
         self.replot()
 
-def generate_and_save_plot(experiments_data: List, metrics: str | None, export_path: str, command_str: str, project_root: Path):
+def generate_and_save_plot(
+    experiments_data: List,
+    metrics: str | None,
+    export_path: str | None,
+    command_str: str,
+    project_root: Path,
+    plot_xlabel_config: str,
+    plot_x_axis_candidates: List[str],
+    display_only: bool = False
+):
     """
-    Generates a plot of metrics for given experiments and saves it to a file.
+    Generates a plot of metrics for given experiments and saves it to a file or displays it.
     """
-    file_extension = os.path.splitext(export_path)[1].lower()
+    if export_path:
+        file_extension = os.path.splitext(export_path)[1].lower()
+    else:
+        file_extension = None
 
     if file_extension == ".py":
         # Generate a Python script to recreate the plot
@@ -107,12 +123,13 @@ def generate_and_save_plot(experiments_data: List, metrics: str | None, export_p
             f.write("from pathlib import Path\n")
             f.write("\n")
             f.write("plt.figure(figsize=(10, 6))\n")
-            f.write(f"metrics_to_plot = {metrics.split(',') if metrics else []}\n")
+            f.write(f"metrics_to_plot = {[metrics.split(',')[0].strip()] if metrics else []}\n")
+            f.write(f"plot_xlabel_config = '{plot_xlabel_config}'\n")
+            f.write(f"plot_x_axis_candidates = {plot_x_axis_candidates}\n")
             f.write("\n")
             f.write("experiments_data_for_script = [\n")
             for experiment in experiments_data:
                 for run in experiment.runs:
-                    # Calculate path relative to project_root
                     relative_run_path = os.path.relpath(run.path, project_root)
                     relative_metrics_file = os.path.join(relative_run_path, "metrics.csv")
                     f.write(f"    {{'exp_name': '{experiment.name}', 'run_name': '{run.name}', 'metrics_file': '{relative_metrics_file}'}},\n")
@@ -120,7 +137,7 @@ def generate_and_save_plot(experiments_data: List, metrics: str | None, export_p
             f.write("\n")
             f.write("plotted_data = False\n")
             f.write("script_dir = Path(__file__).parent\n")
-            f.write("project_root = script_dir # Assuming the script is run from the project root or a known relative path\n")
+            f.write("project_root = script_dir\n")
             f.write("\n")
             f.write("for data_entry in experiments_data_for_script:\n")
             f.write("    relative_metrics_file = data_entry['metrics_file']\n")
@@ -129,66 +146,107 @@ def generate_and_save_plot(experiments_data: List, metrics: str | None, export_p
             f.write("    run_name = data_entry['run_name']\n")
             f.write("    if metrics_file_abs.exists():\n")
             f.write("        df = pd.read_csv(metrics_file_abs)\n")
-            f.write("        if \"step\" not in df.columns:\n")
+            f.write("        df.columns = df.columns.str.lower()\n")
+            f.write("        plot_x_axis_candidates_lower = [c.lower() for c in plot_x_axis_candidates]\n")
+            f.write("        plot_xlabel_config_lower = plot_xlabel_config.lower()\n")
+            f.write("        chosen_x_axis_label = ''\n")
+            f.write("        if plot_xlabel_config_lower in df.columns:\n")
+            f.write("            chosen_x_axis_label = plot_xlabel_config_lower\n")
+            f.write("        else:\n")
+            f.write("            for candidate in plot_x_axis_candidates_lower:\n")
+            f.write("                if candidate in df.columns:\n")
+            f.write("                    chosen_x_axis_label = candidate\n")
+            f.write("                    break\n")
+            f.write("        if not chosen_x_axis_label:\n")
+            f.write("            df['index'] = df.index\n")
+            f.write("            chosen_x_axis_label = 'index'\n")
+            f.write("        if chosen_x_axis_label not in df.columns:\n")
             f.write("            continue\n")
-            f.write("\n")
             f.write("        current_run_metrics = metrics_to_plot\n")
             f.write("        if not current_run_metrics:\n")
-            f.write("            current_run_metrics = [col for col in df.columns if col != \"step\"]\n")
-            f.write("\n")
+            f.write("            available_metrics = [col for col in df.columns if col not in plot_x_axis_candidates_lower and col != chosen_x_axis_label]\n")
+            f.write("            if available_metrics:\n")
+            f.write("                current_run_metrics = [available_metrics[0]]\n")
             f.write("        for metric in current_run_metrics:\n")
             f.write("            if metric in df.columns:\n")
-            f.write("                plt.plot(df[\"step\"], df[metric], label=f\"{exp_name}/{run_name} - {metric}\")\n")
-            f.write("                plotted_data = True\n")
+            f.write(f"                plot_df = df[[chosen_x_axis_label, metric]].dropna(subset=[metric])\n")
+            f.write(f"                if not plot_df.empty:\n")
+            f.write(f"                    plt.plot(plot_df[chosen_x_axis_label], plot_df[metric], label=f'{{exp_name}}/{{run_name}} - {{metric}}')\n")
+            f.write("                    plotted_data = True\n")
             f.write("\n")
             f.write("if plotted_data:\n")
-            f.write("    plt.xlabel(\"Step\")\n")
-            f.write("    plt.ylabel(\"Metric Value\")\n")
-            f.write("    plt.title(\"Experiment Metrics\")\n")
+            f.write(f"    plt.xlabel(plot_xlabel_config.capitalize())\n")
+            f.write("    plt.ylabel('Metric Value')\n")
+            f.write("    plt.title('Experiment Metrics')\n")
             f.write("    plt.legend()\n")
             f.write("    plt.grid(True)\n")
-            f.write(f"    plt.savefig('{export_path.replace('.py', '.png')}')\n") # Save as PNG by default for the script
+            f.write(f"    plt.savefig('{export_path.replace('.py', '.png')}')\n")
             f.write("    plt.show()\n")
             f.write("else:\n")
-            f.write("    print(\"No data found to plot.\")\n")
+            f.write("    print('No data found to plot.')\n")
 
     else:
-        # Existing logic for image/PDF export
         plt.figure(figsize=(10, 6))
         
         metrics_to_plot = []
         if metrics:
-            metrics_to_plot = [m.strip() for m in metrics.split(',')]
+            metrics_to_plot = [metrics.split(',')[0].strip()]
         
         plotted_data = False
+
+        plot_x_axis_candidates_lower = [c.lower() for c in plot_x_axis_candidates]
+        plot_xlabel_config_lower = plot_xlabel_config.lower()
 
         for experiment in experiments_data:
             for run in experiment.runs:
                 metrics_file = os.path.join(run.path, "metrics.csv")
                 if os.path.exists(metrics_file):
                     df = pd.read_csv(metrics_file)
+                    df.columns = df.columns.str.lower()
+
+                    chosen_x_axis_label = ""
+                    if plot_xlabel_config_lower in df.columns:
+                        chosen_x_axis_label = plot_xlabel_config_lower
+                    else:
+                        for candidate in plot_x_axis_candidates_lower:
+                            if candidate in df.columns:
+                                chosen_x_axis_label = candidate
+                                break
                     
-                    if "step" not in df.columns:
+                    if not chosen_x_axis_label:
+                        df["index"] = df.index
+                        chosen_x_axis_label = "index"
+                    
+                    if chosen_x_axis_label not in df.columns:
                         continue
 
                     current_run_metrics = metrics_to_plot
                     if not current_run_metrics:
-                        # Infer metrics from the CSV if not provided
-                        current_run_metrics = [col for col in df.columns if col != "step"]
+                        available_metrics = [col for col in df.columns if col not in plot_x_axis_candidates_lower and col != chosen_x_axis_label]
+                        if available_metrics:
+                            current_run_metrics = [available_metrics[0]]
 
                     for metric in current_run_metrics:
                         if metric in df.columns:
-                            plt.plot(df["step"], df[metric], label=f"{experiment.name}/{run.name} - {metric}")
-                            plotted_data = True
+                            plot_df = df[[chosen_x_axis_label, metric]].dropna(subset=[metric])
+                            if not plot_df.empty:
+                                plt.plot(plot_df[chosen_x_axis_label], plot_df[metric], label=f"{experiment.name}/{run.name} - {metric}")
+                                plotted_data = True
 
         if plotted_data:
-            plt.xlabel("Step")
+            plt.xlabel(plot_xlabel_config.capitalize())
             plt.ylabel("Metric Value")
             plt.title("Experiment Metrics")
             plt.legend()
             plt.grid(True)
-            plt.savefig(export_path)
+            if display_only:
+                plt.show()
+            elif export_path:
+                plt.savefig(export_path)
             plt.close()
         else:
             plt.close()
-            raise ValueError("No data found to plot for the given experiments and metrics.")
+            if display_only:
+                print(Panel("No data found to plot for the given experiments and metrics.", title="Info", border_style="yellow"))
+            else:
+                raise ValueError("No data found to plot for the given experiments and metrics.")
