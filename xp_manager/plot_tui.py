@@ -167,6 +167,7 @@ class PlotScreen(Screen):
 
 class PlotTUI(App):
     BINDINGS = [("q", "quit", "Quit")]
+    TITLE = "XP Manager Plot"
 
     debug: var[bool] = var(False)
 
