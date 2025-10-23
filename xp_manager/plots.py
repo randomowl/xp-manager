@@ -19,6 +19,7 @@ class ExperimentPlot(PlotextPlot):
     def __init__(
         self,
         title: str,
+        x_label: str = "step",
         *,
         name: str | None = None,
         id: str | None = None,
@@ -29,6 +30,7 @@ class ExperimentPlot(PlotextPlot):
 
         Args:
             title: The title of the plot.
+            x_label: The label for the x-axis.
             name: The name of the widget.
             id: The ID of the widget in the DOM.
             classes: The CSS classes of the widget.
@@ -37,13 +39,14 @@ class ExperimentPlot(PlotextPlot):
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
         self._title = title
         self._unit = ""
+        self._x_label = x_label
         self._all_data: List[Tuple[str, List[Dict]]] = []
         self.watch(self.app, "theme", lambda: self.call_after_refresh(self.replot))
 
     def on_mount(self) -> None:
         """Plot the data using Plotext."""
         self.plt.title(self._title)
-        self.plt.xlabel("Step")
+        self.plt.xlabel(self._x_label)
 
     def replot(self) -> None:
         """Redraw the plot."""
@@ -55,23 +58,35 @@ class ExperimentPlot(PlotextPlot):
             for row in data:
                 if row.get(self._unit) is not None:
                     try:
-                        x_axis.append(float(row["step"]))
+                        x_axis.append(float(row[self._x_label]))
                         y_axis.append(float(row[self._unit]))
                     except (ValueError, TypeError):
                         continue # Skip rows with non-numeric data
             self.plt.plot(x_axis, y_axis, label=label, marker=self.marker)
         self.refresh()
 
-    def update(self, data: List[Tuple[str, List[Dict]]], metric_name: str) -> None:
+    def update(self, data: List[Tuple[str, List[Dict]]], metric_name: str, x_label: str) -> None:
         """Update the data for the plot.
 
         Args:
             data: A list of tuples, where each tuple is (label, data).
             metric_name: The name of the metric to plot.
+            x_label: The label for the x-axis.
         """
         self._all_data = data
         self._unit = metric_name
+        self._x_label = x_label
         self.plt.title(metric_name)
+        self.replot()
+
+    def update_x_label(self, x_label: str) -> None:
+        """Update the x-axis label of the plot.
+
+        Args:
+            x_label: The new label for the x-axis.
+        """
+        self._x_label = x_label
+        self.plt.xlabel(self._x_label)
         self.replot()
 
 def generate_and_save_plot(experiments_data: List, metrics: str | None, export_path: str, command_str: str, project_root: Path):

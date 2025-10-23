@@ -52,6 +52,13 @@ color = "yellow"
 # promote_artifacts_whitelist = [ ".png", ".log" ]
 
 [plot]
+# The default X-axis label for plots. This should be one of the `x_axis_candidates`.
+xlabel = "epoch"
+
+# A list of column names that are considered potential X-axis sources and should not be plotted as Y-axis metrics.
+# These are checked case-insensitively.
+x_axis_candidates = ["step", "epoch", "iter", "iteration"]
+
 # Keymap for navigation in the plot TUI.
 # Options: "emacs" (n/p for next/previous) or "vim" (h/l for next/previous).
 # Default is "emacs".

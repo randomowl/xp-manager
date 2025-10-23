@@ -72,6 +72,14 @@ class AppConfig:
     def plot_arrow_navigation(self) -> bool:
         return self.config.get("plot", {}).get("arrow_navigation", True)
 
+    @property
+    def plot_xlabel(self) -> str:
+        return self.config.get("plot", {}).get("xlabel", "step")
+
+    @property
+    def plot_x_axis_candidates(self) -> list[str]:
+        return self.config.get("plot", {}).get("x_axis_candidates", ["step", "epoch", "iter", "iteration"])
+
     def y_or_n(self, prompt):
         """ Simple y or n question predicate. only return True if y or yes is input.
 

@@ -79,3 +79,52 @@
     - [x] 8.2.2. Implement key bindings for `ls`, `plot`, `del`, and `promote`.
   - [x] 8.3. Remove the old `xpm` entry point and any associated legacy code.
   - [x] 8.4. Review and update all documentation, including the `README.md` and any docstrings.
+
+## [x] 9. Configurable X-axis and Special Columns Handling for Plotting
+
+This task focuses on making the X-axis of plots configurable and properly handling special data columns that are not considered plottable metrics.
+
+  - [x] 9.1. **Phase 1: Configuration (`xp_manager/config.py` and `xp_manager/default_xpconfig.toml`)**
+    - [x] 9.1.1. **`xp_manager/default_xpconfig.toml`:**
+      - [x] 9.1.1.1. Add `xlabel = "step"` (or a suitable default) to the `[plot]` section.
+      - [x] 9.1.1.2. Add `x_axis_candidates = ["step", "epoch", "iter", "iteration"]` to the `[plot]` section.
+      - [x] 9.1.1.3. Add comments explaining these new options.
+    - [x] 9.1.2. **`xp_manager/config.py`:**
+      - [x] 9.1.2.1. Add new properties to the `AppConfig` class:
+        - `plot_xlabel: str` (default to "step" if not found).
+        - `plot_x_axis_candidates: List[str]` (default to `["step", "epoch", "iter", "iteration"]` if not found).
+      - [x] 9.1.2.2. Ensure these properties are case-insensitive when checking against actual column names.
+
+  - [x] 9.2. **Phase 2: Data Loading and Processing (`xp_manager/plot_tui.py`)**
+    - [x] 9.2.1. **`PlotScreen.gather_metrics` method:**
+      - [x] 9.2.1.1. Retrieve `plot_xlabel` and `plot_x_axis_candidates` from `AppConfig`.
+      - [x] 9.2.1.2. **Determine the actual X-axis for each run's `metrics.csv`:**
+        - Initialize `chosen_x_axis_label = None`.
+        - Check if `plot_xlabel` (from config) exists in the current `metrics.csv` (case-insensitive). If yes, set `chosen_x_axis_label = plot_xlabel`.
+        - Else, iterate through `plot_x_axis_candidates` (from config) in order. For the first candidate found in `metrics.csv` (case-insensitive), set `chosen_x_axis_label = candidate`.
+        - If no suitable X-axis column is found, use a simple numerical index (0, 1, 2...) as a fallback.
+      - [x] 9.2.1.3. **Filter Y-axis metrics:**
+        - When building `all_metrics` (the set of potential Y-axis metrics), exclude any column that is present in `plot_x_axis_candidates` (case-insensitive).
+      - [x] 9.2.1.4. **Data Extraction:**
+        - When extracting `run_data` from the DataFrame, ensure it always includes the `chosen_x_axis_label` and the `current Y-axis metric`.
+        - The `run_data` dictionaries should use the `chosen_x_axis_label` as the key for X-values.
+        - Pass the `chosen_x_axis_label` along with the `metric_data_for_plot` to the `MetricsLoaded` message.
+    - [x] 9.2.2. **`MetricsLoaded` dataclass:**
+      - [x] 9.2.2.1. Add a new field `x_axis_label: str` to store the chosen X-axis label.
+    - [x] 9.2.3. **`PlotScreen.on_metrics_loaded` method:**
+      - [x] 9.2.3.1. Receive `x_axis_label` from the `event`.
+      - [x] 9.2.3.2. Store `self._x_axis_label = event.x_axis_label`.
+    - [x] 9.2.4. **`PlotScreen.update_plot` method:**
+      - [x] 9.2.4.1. Pass `self._x_axis_label` to the `ExperimentPlot.update` method.
+
+  - [x] 9.3. **Phase 3: `ExperimentPlot` Widget Adaptation (`xp_manager/plots.py`)**
+    - [x] 9.3.1. **`ExperimentPlot.__init__`:**
+      - [x] 9.3.1.1. Add a parameter `x_label: str` to store the chosen X-axis label.
+      - [x] 9.3.1.2. Store `self._x_label = x_label`.
+    - [x] 9.3.2. **`ExperimentPlot.on_mount` method:**
+      - [x] 9.3.2.1. Update `self.plt.xlabel(self._x_label)`.
+    - [x] 9.3.3. **`ExperimentPlot.update` method:**
+      - [x] 9.3.3.1. This method currently takes `metric_name`. It also needs to receive `x_label: str`.
+      - [x] 9.3.3.2. Store `self._x_label = x_label`.
+    - [x] 9.3.4. **`ExperimentPlot.replot` method:**
+      - [x] 9.3.4.1. The line `x_axis.append(float(row["step"]))` needs to be updated to use the dynamically chosen X-axis label: `x_axis.append(float(row[self._x_label]))`.
