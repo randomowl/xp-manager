@@ -13,26 +13,46 @@ from itertools import cycle
 
 from .plots import ExperimentPlot
 from .core.data_models import Experiment, Run
+from .config import AppConfig
+
+
+@dataclass
+class MetricsLoaded(Message):
+    """Message posted once the metrics data has been gathered."""
+
+    metrics_data: Dict[str, List[Tuple[str, List[Dict]]]]
+    selected_metrics: List[str]
+
+def _get_plot_screen_bindings() -> list[Binding]:
+    config = AppConfig()
+    keymap = config.plot_keymap
+    arrow_navigation = config.plot_arrow_navigation
+
+    bindings = [
+        Binding("q", "quit", "Quit"),
+    ]
+
+    if arrow_navigation:
+        bindings.append(Binding("right", "next_metric", "Next Metric"))
+        bindings.append(Binding("left", "prev_metric", "Previous Metric"))
+
+    if keymap == "emacs":
+        bindings.append(Binding("n", "next_metric", "Next Metric"))
+        bindings.append(Binding("p", "prev_metric", "Previous Metric"))
+    elif keymap == "vim":
+        bindings.append(Binding("l", "next_metric", "Next Metric"))
+        bindings.append(Binding("h", "prev_metric", "Previous Metric"))
+    
+    return bindings
 
 
 class PlotScreen(Screen):
-    BINDINGS = [
-        Binding("q", "quit", "Quit"),
-        Binding("m", "next_metric", "Next Metric"),
-        Binding("p", "prev_metric", "Previous Metric"),
-    ]
+    BINDINGS = _get_plot_screen_bindings()
 
     current_metric_index: var[int] = var(0)
     _metrics_data: Dict[str, List[Tuple[str, List[Dict]]]] = {}
     _selected_metrics: List[str] = []
     _plot_widget: ExperimentPlot | None = None
-
-    @dataclass
-    class MetricsLoaded(Message):
-        """Message posted once the metrics data has been gathered."""
-
-        metrics_data: Dict[str, List[Tuple[str, List[Dict]]]]
-        selected_metrics: List[str]
 
     def __init__(
         self,
@@ -84,7 +104,7 @@ class PlotScreen(Screen):
         if not selected_metrics:
             self.app.bell()
             self.app.notify("No metrics found to plot.", title="Warning")
-            self.post_message(self.MetricsLoaded({}, []))
+            self.post_message(MetricsLoaded({}, []))
             return
 
         for metric_name in selected_metrics:
@@ -105,7 +125,7 @@ class PlotScreen(Screen):
                             )
             metrics_data[metric_name] = metric_data_for_plot
 
-        self.post_message(self.MetricsLoaded(metrics_data, selected_metrics))
+        self.post_message(MetricsLoaded(metrics_data, selected_metrics))
 
     @on(MetricsLoaded)
     def on_metrics_loaded(self, event: MetricsLoaded) -> None:
@@ -143,6 +163,7 @@ class PlotScreen(Screen):
 
     def action_quit(self) -> None:
         self.app.exit()
+
 
 class PlotTUI(App):
     BINDINGS = [("q", "quit", "Quit")]

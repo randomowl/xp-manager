@@ -64,6 +64,14 @@ class AppConfig:
     def get_command_defaults(self, command_name: str) -> dict:
         return self.config.get(command_name, {})
 
+    @property
+    def plot_keymap(self) -> str:
+        return self.config.get("plot", {}).get("keymap", "emacs")
+
+    @property
+    def plot_arrow_navigation(self) -> bool:
+        return self.config.get("plot", {}).get("arrow_navigation", True)
+
     def y_or_n(self, prompt):
         """ Simple y or n question predicate. only return True if y or yes is input.
 

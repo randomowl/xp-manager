@@ -52,9 +52,7 @@ color = "yellow"
 # promote_artifacts_whitelist = [ ".png", ".log" ]
 
 [plot]
+keymap = "emacs"
+arrow_navigation = true
 # metrics = "train_loss,val_loss"
 # export = "plots/latest_run.pdf"
-
-[folder]
-# gui = true
-# gui_command = "my-file-browser %s"

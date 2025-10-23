@@ -52,6 +52,15 @@ color = "yellow"
 # promote_artifacts_whitelist = [ ".png", ".log" ]
 
 [plot]
+# Keymap for navigation in the plot TUI.
+# Options: "emacs" (n/p for next/previous) or "vim" (h/l for next/previous).
+# Default is "emacs".
+keymap = "emacs"
+
+# Enable or disable arrow key navigation in the plot TUI.
+# If true, arrow keys (left/right) will also navigate next/previous metric.
+# Default is true.
+arrow_navigation = true
 # metrics = "train_loss,val_loss"
 # export = "plots/latest_run.pdf"
 
