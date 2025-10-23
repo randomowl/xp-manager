@@ -128,3 +128,58 @@ This task focuses on making the X-axis of plots configurable and properly handli
       - [x] 9.3.3.2. Store `self._x_label = x_label`.
     - [x] 9.3.4. **`ExperimentPlot.replot` method:**
       - [x] 9.3.4.1. The line `x_axis.append(float(row["step"]))` needs to be updated to use the dynamically chosen X-axis label: `x_axis.append(float(row[self._x_label]))`.
+      
+      
+- [ ] make a -g --gui flag for plot, such that instead of plotting with the Textual TUI, it does it using matplotlib itself.
+it has a configurable plot.mode that can be 'gui', 'tui', or 'auto'. Auto will automatically detect if a linux machine is a headless server or GUI machine. If it has GUI, then use matplotlib. If a headless server, then fallback to TUI.
+To detect headless, can use the following.
+
+``` python
+"""
+Helper function to detect if the system is headless (no GUI) and configure Matplotlib.
+
+Purpose:
+- On headless servers (no X11 or Wayland), GUI backends will fail.
+- This function checks for:
+    1. DISPLAY (X11) or WAYLAND_DISPLAY (Wayland) environment variables.
+    2. Presence of X11/Wayland binaries (Xorg, Xwayland).
+    3. Optional: whether stdout is attached to a terminal.
+- If headless, it switches Matplotlib to a non-interactive backend ("Agg").
+- Otherwise, it uses a GUI backend specified by the user.
+"""
+
+import os
+import sys
+import shutil
+import matplotlib
+
+def configure_matplotlib_for_environment(gui_backend="Qt5Agg"):
+    # 1. Check for environment variables indicating a display server
+    display_env = os.environ.get("DISPLAY")
+    wayland_env = os.environ.get("WAYLAND_DISPLAY")
+    no_display = display_env is None and wayland_env is None
+
+    # 2. Check for presence of X11 or Wayland binaries
+    no_server = shutil.which("Xorg") is None and shutil.which("Xwayland") is None
+
+    # 3. Optional: check if stdout is attached to a terminal (often false in headless containers)
+    not_tty = not sys.stdout.isatty()
+
+    # 4. Determine headless status based on all signals
+    headless = no_display and no_server and not_tty
+
+    # 5. Configure Matplotlib backend according to environment
+    if headless:
+        matplotlib.use("Agg")  # Non-interactive backend for headless rendering
+    else:
+        matplotlib.use(gui_backend)  # Interactive GUI backend
+
+    return headless
+```
+# Example usage:
+if __name__ == "__main__":
+    if configure_matplotlib_for_environment():
+        print("Running in headless mode: using non-GUI Matplotlib backend.")
+    else:
+        print("GUI available: using interactive Matplotlib backend.")
+
