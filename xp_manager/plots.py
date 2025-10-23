@@ -62,20 +62,16 @@ class ExperimentPlot(PlotextPlot):
             self.plt.plot(x_axis, y_axis, label=label, marker=self.marker)
         self.refresh()
 
-    def set_data(self, data: List[Tuple[str, List[Dict]]]) -> None:
-        """Set the data for the plot.
+    def update(self, data: List[Tuple[str, List[Dict]]], metric_name: str) -> None:
+        """Update the data for the plot.
 
         Args:
             data: A list of tuples, where each tuple is (label, data).
+            metric_name: The name of the metric to plot.
         """
         self._all_data = data
-        if self._all_data:
-            self.update()
-
-    def update(self) -> None:
-        """Update the data for the plot."""
-        self._unit = self._title
-        self.plt.title(self._title)
+        self._unit = metric_name
+        self.plt.title(metric_name)
         self.replot()
 
 def generate_and_save_plot(experiments_data: List, metrics: str | None, export_path: str, command_str: str, project_root: Path):
