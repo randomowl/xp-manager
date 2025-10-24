@@ -147,3 +147,22 @@ This task focuses on enhancing the `xp plot` command by introducing a `--gui` fl
     - [ ] 10.3.1. In `xp_manager/default_xpconfig.toml`, add `mode = "auto"` to the `[plot]` section.
     - [ ] 10.3.2. In `xp_manager/config.py`, add a `plot_mode` property to `AppConfig`.
     - [ ] 10.3.3. In `xp_manager/cli.py`, update the `plot` command to use `plot_mode` from the config ("tui", "gui", "auto") as the default behavior, while allowing `--gui` to override it.
+
+## [ ] 11. Implement image plotting engine
+  - [ ] 11.1. **Configuration:**
+    - [ ] 11.1.1. In `xp_manager/default_xpconfig.toml`, add the `engine` option to the `[plot]` section with a default value of `"image"`. I will add a comment explaining all available options (`"text"`, `"gui"`, `"image"`).
+    - [ ] 11.1.2. In `xp_manager/config.py`, add a `plot_engine` property to the `AppConfig` class to read the `plot.engine` value.
+  - [ ] 11.2. **Image Plotting Logic:**
+    - [ ] 11.2.1. Create a new file `xp_manager/image_plot.py`.
+    - [ ] 11.2.2. In `xp_manager/plots.py`, I will refactor the `generate_and_save_plot` function. It will be modified to save the plot to a temporary file and return the path to that file when no specific export path is given. This reuses the existing plotting logic.
+    - [ ] 11.2.3. In `xp_manager/image_plot.py`, I will create a function `display_plot_as_image` that will call the refactored `generate_and_save_plot` to get the path to the temporary plot image.
+    - [ ] 11.2.4. In `display_plot_as_image`, I will implement terminal capability detection (iTerm2, SIXEL). **If neither protocol is supported, the function will raise an error.**
+    - [ ] 11.2.5. I will ensure the temporary file is deleted after the image is displayed or if an error is raised.
+  - [ ] 11.3. **Integration:**
+    - [ ] 11.3.1. In `xp_manager/cli.py`, I will modify the `plot_command` to use the `plot_engine` from the configuration.
+    - [ ] 11.3.2. When `engine` is `'image'`, it will call `display_plot_as_image`.
+    - [ ] 11.3.3. The existing logic for `engine = 'text'` and the `--gui` flag will be preserved.
+  - [ ] 11.4. **Testing:**
+    - [ ] 11.4.1. After implementing the changes, I will test the new "image" engine by running `xp plot <some_experiment/run>`.
+    - [ ] 11.4.2. I will then change the `plot.engine` in `.xpconfig.toml` to "text" and run the plot command again to ensure the text-based TUI still works correctly.
+    - [ ] 11.4.3. Finally, I will test the "gui" engine by running `xp plot --gui <some_experiment/run>` to ensure it is unaffected.
