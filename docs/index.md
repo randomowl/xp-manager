@@ -23,3 +23,4 @@ If you haven't already, please follow the [Installation Guide](installation.md) 
 *   [Installation Guide](installation.md): How to install `xp-manager`.
 *   [Configuration Guide](configuration.md): Customize `xp-manager` to fit your workflow.
 *   [CLI Commands Reference](cli_commands.md): Detailed usage for all command-line operations.
+*   [Logging Experiment Data](logging_data.md): How to integrate `ExperimentManager` into your experiment scripts.
