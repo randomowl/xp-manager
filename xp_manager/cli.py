@@ -457,19 +457,7 @@ def app():
 
         print_tree(dict_tree)
 
-    @typer_app.command(name="manager")
-    def manager_command(
-        ctx: typer.Context,
-        debug: Annotated[bool, typer.Option("--debug", help="Exit after loading.")] = False
-    ):
-        """ Launch the TUI manager."""
-        config = ctx.obj
-        try:
-            experiments_data = get_experiments(config, list_all_runs_default=True)
-            tui_main(experiments_data, debug=debug)
-        except XpManagerError as e:
-            print(Panel(str(e), title="Error", border_style="red", expand=False))
-            raise typer.Exit(code=1)
+
 
     artifact_app = typer.Typer(name="artifact", help="Manage experiment artifacts.")
 
