@@ -87,8 +87,9 @@ def _y_or_n(prompt: str) -> bool:
         answer = input(prompt + " (y/N): ").strip().lower()
         if answer in ('y', 'yes'):
             return True
-        else:
+        elif answer in ('n', 'no'):
             return False
+        # else, loop again for invalid input
 
 def _trash_paths(paths: List[Path], permdel_p: bool = False):
     """ Sends files to Trash using trash-cli if possible

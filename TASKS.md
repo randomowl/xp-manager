@@ -80,6 +80,17 @@
   - [x] 8.3. Remove the old `xpm` entry point and any associated legacy code.
   - [x] 8.4. Review and update all documentation, including the `README.md` and any docstrings.
 
+## [ ] 12. Implement Testing Strategy
+  - [x] 12.1. Introduce `pytest` as the testing framework.
+  - [x] 12.2. Create `tests/` directory.
+  - [x] 12.3. Add `pytest` as a development dependency in `setup.py`.
+  - [x] 12.4. Write unit tests for `xp_manager/core/services.py`:
+    - [x] 12.4.1. Test `_y_or_n` function.
+    - [x] 12.4.2. Test `_generate_experiment_paths` function.
+    - [x] 12.4.3. Test `_trash_paths` function.
+    - [x] 12.4.4. Test `delete_experiments` function.
+    - [ ] 12.4.5. Test `promote_experiments` function.
+
 ## [x] 9. Configurable X-axis and Special Columns Handling for Plotting
 
 This task focuses on making the X-axis of plots configurable and properly handling special data columns that are not considered plottable metrics.

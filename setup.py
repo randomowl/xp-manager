@@ -19,4 +19,9 @@ setup(
             'xp = xp_manager.cli:app',
         ],
     },
+    extras_require={
+        'dev': [
+            'pytest',
+        ],
+    },
 )
