@@ -17,7 +17,7 @@ The refactored `xp-manager` will adhere to the following principles:
 The core of the application revolves around two main data structures defined in `xp_manager.core.data_models`:
 
 - **`Experiment`**: Represents a collection of runs. It has a `name` and a `path`.
-- **`Run`**: Represents a single execution of an experiment. It contains its `name`, `path`, `status`, `duration`, `created` time, `hyperparameters`, and `metadata`.
+- **`Run`**: Represents a single execution of an experiment. It contains its `name`, `path`, `status`, `duration`, `created` time, `hyperparameters`, `metadata`, `checkpoint_info`, `checkpoint_size`, `num_checkpoints`, `artifact_size`, `num_artifacts`, and `metric`.
 
 ## 3. Command Reference
 
@@ -68,6 +68,14 @@ You can also set default behaviors for command options within the config file to
   metrics = "train_loss,val_loss"
   # Set a default path to be used when -x, --export is called without an argument.
   # export = "plots/latest_run.pdf"
+  # Keymap for plot navigation (e.g., "emacs", "vim")
+  keymap = "emacs"
+  # Whether to use arrow keys for plot navigation
+  arrow_navigation = true
+  # Label for the x-axis of plots
+  xlabel = "step"
+  # Candidates for the x-axis of plots
+  x_axis_candidates = ["step", "epoch", "iter", "iteration"]
   ```
 
 - To customize the `folder` command:
@@ -80,6 +88,9 @@ You can also set default behaviors for command options within the config file to
   # gui_command = "my-file-browser %s"
   ```
 
+### Configuration Loading Details
+
+The `AppConfig` class manages configuration. It loads default settings from `xp_manager/default_xpconfig.toml`, then merges them with project-specific settings from `.xpconfig.toml` found in the Git repository's root. The project root is determined by `git rev-parse --show-toplevel`, with checks for Git installation and repository validity. The `AppConfig` also ensures necessary directories like `logs_path`, `promoted_logs_path`, and a temporary directory for plots (`tmp_dir`) exist, prompting the user for creation if they don't.
 
 ## 5. Global Options
 
@@ -88,17 +99,6 @@ These options can be used with the main `xp` command and affect the behavior of 
 - **`-p, --promoted`**: When this flag is present, all commands will operate on the directory specified by `promoted_logs_path` (promoted experiments) instead of the one specified by `logs_path`.
   - **Example:** `xp -p ls` will list promoted experiments.
   - **Example:** `xp -p view <exp>` will view a promoted experiment.
-
-If no subcommand is provided, it will launch the primary interactive mode:
-- It will launch a full-screen `fzf` or similar fuzzy-finder interface listing all experiments and runs.
-- From this interface, the user can press key bindings to perform actions on the selected item(s), such as:
-    - `Ctrl+l`: List details (`xp ls`)
-    - `Ctrl+g`: Graph/plot metrics (`xp plot`)
-    - `Ctrl+d`: Delete (`xp del`)
-    - `Ctrl+p`: Promote (`xp promote`)
-- This provides a fast, keyboard-driven workflow for managing many experiments at once.
-
----
 
 ### `xp ls [experiments...] [options]`
 
@@ -137,9 +137,9 @@ If no subcommand is provided, it will launch the primary interactive mode:
         1. If a `[filepath]` is provided, it is saved there.
         2. If the flag is used without a filepath, the path from the `[plot].export` config setting is used.
         3. If the flag is used without a filepath and no path is set in the config, a file picker will appear to ask where to save the file.
-    - `-m, --metrics <metrics>`: which metrics to be plotted. Consists of a comma-separated list of metrics names. 
-
----
+    - `-m, --metrics <metrics>`: which metrics to be plotted. Consists of a comma-separated list of metrics names.
+    - `--debug`: Exit the TUI after loading (useful for automated testing).
+    - `--gui`: Display plot using Matplotlib GUI instead of TUI.
 
 ### `xp artifact`
 
@@ -151,6 +151,7 @@ If no subcommand is provided, it will launch the primary interactive mode:
 - **Purpose:** Lists the artifact files for a given run.
 - **Functionality:**
     - Lists the artifact files for a given run. If `[experiment/run]` is omitted, it will launch an interactive picker to select one.
+    - Uses `eza` or `exa` for a richer listing if available, falling back to `ls`.
 
 #### `xp artifact cat [experiment/run] [filename]`
 - **Purpose:** Prints the content of an artifact file to the console.
@@ -162,8 +163,6 @@ If no subcommand is provided, it will launch the primary interactive mode:
     - This command will use `bat` for syntax highlighting and formatting if it is installed on the system.
     - If `bat` is not found, it will fall back to using the standard `cat` command.
 
----
-
 ### `xp del [experiments...] [options]`
 
 - **Purpose:** Delete experiments or specific runs.
@@ -171,13 +170,12 @@ If no subcommand is provided, it will launch the primary interactive mode:
     - This command will use the logic from `core.services.delete_experiments`.
     - It requires explicit user confirmation before deleting, showing a list of what will be removed.
     - If no `[experiments]` are provided, it will launch an interactive `fzf`-style picker where the user can multi-select experiments/runs to delete.
+    - Uses `_generate_experiment_paths` to resolve paths and `_trash_paths` for deletion (trashing or permanent removal).
 - **Options:**
     - `-f, --force`: Delete without confirmation.
     - `-R, --perm-remove`: Permanently delete files instead of moving them to trash.
     - `-C, --only-checkpoints`: Delete only the `checkpoints` directory within a run.
     - `-A, --only-artifacts`: Delete only the `artifacts` directory within a run.
-
----
 
 ### `xp promote [experiments...] [options]`
 
@@ -186,16 +184,36 @@ If no subcommand is provided, it will launch the primary interactive mode:
     - By default, this command ignores both the `checkpoints` and `artifacts` directories to save space.
     - This behavior can be configured in `.xpconfig.toml` or overridden with command-line flags.
     - If no `[experiments]` are provided, it will launch an interactive `fzf`-style picker to select items to promote.
+    - The artifact promotion logic is controlled by `promote_artifacts_default` in `.xpconfig.toml` and the `--with-artifacts` flag. An `ignore_func` is used with `shutil.copytree` to selectively copy files.
 - **Options:**
     - `-f, --force`: Promote without confirmation.
     - `-C, --with-checkpoints`: Overrides the default and includes the `checkpoints` directory in the promotion.
     - `-A, --with-artifacts`: Overrides the default and includes the `artifacts` directory in the promotion. The exact files promoted are subject to the rules in `.xpconfig.toml`.
+
+### `xp clear`
+
+- **Purpose:** Deletes plots from the temporary plots directory.
+- **Functionality:**
+    - Removes all PDF files from the `tmp_dir` configured in `AppConfig`.
+    - Requires user confirmation before proceeding.
 
 ## 6. Implementation Details
 
 ### Interactive Picker
 
 All `fzf`-style interactive pickers will be implemented using the `pyfzf` library. This will ensure a consistent user experience across all commands that use interactive selection.
+
+### TUI Application (`xp manager`)
+
+The primary interactive mode is a dedicated Textual TUI application (`xp manager`) for viewing experiment details and plots. It is not a launcher for other `xp` commands. Its features include:
+- **Experiment and Run Tree View:** Displays a hierarchical view of experiments and their runs.
+- **Details Panel:** Shows detailed information (hyperparameters, metadata) for selected experiments or runs.
+- **Plots Panel:** Visualizes metrics from `metrics.csv` for selected experiments or runs, with navigation for multiple plots.
+- **Search Functionality:** Allows filtering experiments and runs based on names, hyperparameters, and metadata using fuzzy matching.
+- **Marking Nodes:** Users can mark/unmark individual runs or entire experiments.
+- **Toggle View:** Switches between the details panel and the plots panel.
+- **Plot Navigation:** Allows cycling through different plot pages.
+- **Help Dialog:** Provides information on TUI keybindings and functionalities.
 
 ### Configuration Loading
 
@@ -213,6 +231,7 @@ To support command-specific defaults, the `AppConfig` class will be enhanced as 
 *   It will store these command-specific defaults in a dictionary.
 *   A new method, `get_command_defaults(command_name: str) -> dict`, will be added to the `AppConfig` class. This method will return the dictionary of default values for the given command, allowing each command to easily retrieve its defaults.
 
-### `bat` Integration
+### `bat`/`eza`/`exa` Integration
 
-The `xp artifact cat` command will check for the presence of the `bat` command on the system using the `command -v bat` shell command. If `bat` is found, it will be used for syntax highlighting. Otherwise, the command will fall back to using the standard `cat` command.
+The `xp artifact ls` command will check for the presence of `eza` or `exa` on the system. If either is found, it will be used for a richer directory listing. Otherwise, it will fall back to the standard `ls` command.
+The `xp artifact cat` command will check for the presence of the `bat` command on the system. If `bat` is found, it will be used for syntax highlighting. Otherwise, the command will fall back to using the standard `cat` command.

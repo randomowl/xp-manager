@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 from typing import List, Any
 from rich import print
+from send2trash import send2trash
 
 from xp_manager.core.exceptions import (
     XpManagerError,
@@ -92,7 +93,8 @@ def _y_or_n(prompt: str) -> bool:
         # else, loop again for invalid input
 
 def _trash_paths(paths: List[Path], permdel_p: bool = False):
-    """ Sends files to Trash using trash-cli if possible
+    """
+    Sends files to Trash using the Send2Trash Python package.
 
     [Args]
     paths (list): list of paths (Path objects)
@@ -105,10 +107,10 @@ def _trash_paths(paths: List[Path], permdel_p: bool = False):
                 shutil.rmtree(path)
             else:
                 os.remove(path)
-    elif shutil.which('trash'):
-        arguments = ' '.join([str(p) for p in paths])
-        os.system('trash ' + arguments)
-    
+    else:
+        for path in paths:
+            send2trash(str(path))
+
 
 def delete_experiments(
     config: AppConfig,

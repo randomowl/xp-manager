@@ -12,21 +12,54 @@
 
 ## Installation
 
-1.  Clone the repository:
+This guide will walk you through the steps to install `xp-manager` on your system.
+
+### Prerequisites
+
+*   Python 3.8 or higher
+*   `git` command-line tool
+
+### Steps
+
+1.  **Clone the repository**:
+
+    Open your terminal and clone the `xp-manager` repository from GitHub:
+
     ```bash
     git clone https://github.com/your-username/xp-manager.git
     cd xp-manager
     ```
 
-2.  Install the package:
+2.  **Install the package**:
+
+    You have two primary options for installing `xp-manager`:
+
+    #### Option 1: Using `uv` (Recommended)
+
+    If you have `uv` installed, you can install `xp-manager` in editable mode:
+
     ```bash
-    pip install .
+    uv tool install .
     ```
 
-3.  (Optional) Install shell completion:
+    #### Option 2: Using `pip` (Standard)
+
+    Alternatively, you can install `xp-manager` directly from the Git repository using `pip`:
+
+    ```bash
+    pip install -e .
+    ```
+
+3.  **(Optional) Install shell completion**:
+
+    To enable tab completion for `xp-manager` commands in your shell, run the following command:
+
     ```bash
     xp --install-completion
     ```
+
+    Follow the on-screen instructions for your specific shell (e.g., Bash, Zsh, Fish).
+
 
 ## Documentation
 
@@ -42,12 +75,8 @@ For a detailed guide on all configuration options, please see the [Configuration
 
 ## Global Options
 
-Global options apply to all `xp` commands. The most common is:
+Global options apply to all `xp` commands. The application-specific global option is:
 
 - `-p, --promoted`: Operate on experiments in the `promoted_logs_path` (results directory) instead of the default `logs_path`.
 
-For a complete list of global options and their usage, refer to the [CLI Commands Reference](docs/cli_commands.md).
-
-## Interactive Mode
-
-Running `xp` without any subcommands launches an interactive fuzzy-finder for selecting experiments and runs.
+For a complete list of global options (including standard Typer options) and their usage, refer to the [CLI Commands Reference](docs/cli_commands.md).

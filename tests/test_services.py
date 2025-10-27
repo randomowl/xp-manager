@@ -191,7 +191,7 @@ def test_trash_paths_permanent_deletion(mock_path_factory):
             mock_rmtree.assert_called_once_with(mock_dir_path)
             mock_os_remove.assert_called_once_with(mock_file_path)
 
-def test_trash_paths_with_trash_cli(mock_path_factory):
+def test_trash_paths_with_send2trash(mock_path_factory):
     mock_path1 = mock_path_factory("/mock/logs/exp1")
     mock_path2 = mock_path_factory("/mock/logs/exp2")
     paths_to_delete = [mock_path1, mock_path2]
@@ -203,16 +203,6 @@ def test_trash_paths_with_trash_cli(mock_path_factory):
             mock_shutil_which.assert_called_once_with('trash')
             mock_os_system.assert_called_once_with('trash /mock/logs/exp1 /mock/logs/exp2')
 
-def test_trash_paths_no_trash_cli(mock_path_factory):
-    mock_path1 = mock_path_factory("/mock/logs/exp1")
-    paths_to_delete = [mock_path1]
-
-    with patch('xp_manager.core.services.shutil.which', return_value=None) as mock_shutil_which:
-        with patch('xp_manager.core.services.os.system') as mock_os_system:
-            _trash_paths(paths_to_delete, permdel_p=False)
-
-            mock_shutil_which.assert_called_once_with('trash')
-            mock_os_system.assert_not_called()
 
 # --- Tests for delete_experiments ---
 

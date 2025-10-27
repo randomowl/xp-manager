@@ -1,4 +1,35 @@
-# pyproject.toml
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "xp_manager"
+version = "0.1"
+description = "XP Experiment Manager"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "typer",
+    "textual",
+    "rapidfuzz",
+    "pyfzf",
+    "Send2Trash",
+    "pyyaml",
+    "textual_plotext",
+    "matplotlib",
+    "pandas",
+]
+
+[project.scripts]
+xp = "xp_manager.cli:app"
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[tool.setuptools.packages]
+find = { include = ["xp_manager*"] }
+
+[tool.setuptools.package-data]
+xp_manager = ["default_xpconfig.toml"]

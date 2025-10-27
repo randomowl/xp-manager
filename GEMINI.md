@@ -4,15 +4,14 @@
 XP Manager (xpm) is a CLI and TUI with facilities to manage experiments, such as listing/ deleting experiments and their runs, monitoring metrics through plots, and much more.
 
 ## Environment Setup
-**CRITICAL: NEVER try to install packages or dependencies by yourself, dont call `pip install` or similar. If you identify any problem with dependencies, let me know. **** 
+**CRITICAL: NEVER try to install packages or dependencies by yourself, dont call `uv pip install` or similar. If you identify any problem with dependencies, let me know. **** 
 **Never delete packages:** Do not remove any existing packages, under no context whatsoever.
 
 ## Running the Application
 To run the CLI, execute `xp <command>`.
-**CRITICAL:** When testing the TUI, you MUST use `xp manager --debug`, which will cause the TUI application to self-terminate after loading.
+**CRITICAL:** When testing the TUI (e.g., `xp plot`), you MUST use the `--debug` flag, which will cause the TUI application to self-terminate after loading.
 **Never delete** the sys exit of the debug flag. 
-Calling `xp manager` without flags will run the TUI; so you shall never do that, since you cannot escape.
-Never call `python -m ...`, assume package is installed.
+Never call `uv run ...` or `python -m ...`, assume package is installed.
 
 ### Git Workflow
 Commit messages must be quite concise and descriptive. Do not write generic messages like "updated main file" or "updated TASKS.md", because these will happen many times and the commit history will be full of the same messages, which is not useful. But also do not write long messages, be quite concise and precise, sticking to maximum 240 characters.
